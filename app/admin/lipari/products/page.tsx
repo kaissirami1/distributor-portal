@@ -6,6 +6,7 @@ import { marginPercent, money } from "@/lib/inventory";
 import { LIPARI_OPEN, getLipari } from "@/lib/lipari";
 import { AdminLink, EmptyState, PageHeader } from "@/components/admin/ui";
 import { PlusIcon, SearchIcon } from "@/components/admin/icons";
+import { SafeImage } from "@/components/admin/SafeImage";
 import { LipariTabs } from "../LipariTabs";
 
 export const metadata = { title: "Lipari products" };
@@ -13,6 +14,9 @@ export const metadata = { title: "Lipari products" };
 type PageProps = { searchParams: Promise<{ q?: string; priced?: string }> };
 
 const SHOW_AT_ONCE = 100;
+
+// A small, light version of a Cloudinary photo for the list (the full photo is on the product page)
+const thumb = (url: string | null) => (url && url.includes("res.cloudinary.com/") ? url.replace("/image/upload/", "/image/upload/w_120,h_120,c_pad,b_white,q_auto,f_auto/") : url);
 
 export default async function LipariProductsPage({ searchParams }: PageProps) {
     await requireAdmin();
@@ -24,7 +28,7 @@ export default async function LipariProductsPage({ searchParams }: PageProps) {
     const [products, open] = await Promise.all([
         prisma.inventoryItem.findMany({
             where: { sellerId: lipari.id },
-            select: { id: true, name: true, sku: true, caseBarcode: true, cost: true, price: true, notes: true },
+            select: { id: true, name: true, sku: true, caseBarcode: true, cost: true, price: true, notes: true, image: true },
             orderBy: { name: "asc" },
         }),
         prisma.purchaseOrder.count({ where: { sellerId: lipari.id, status: { in: LIPARI_OPEN } } }),
@@ -69,16 +73,17 @@ export default async function LipariProductsPage({ searchParams }: PageProps) {
                 <EmptyState title="No products match" text={priced ? "You haven't set your price on any products yet. Open a product and click Edit details." : undefined} />
             ) : (
                 <div className="border border-zinc-800 rounded-xl overflow-hidden">
-                    <div className="hidden md:grid grid-cols-[6rem_minmax(0,1fr)_6rem_6rem_4.5rem] gap-4 px-4 py-2.5 bg-zinc-900 text-xs uppercase tracking-wide text-zinc-500">
-                        <span>Item #</span><span>Product</span><span className="text-right">Lipari</span><span className="text-right">You</span><span className="text-right">Margin</span>
+                    <div className="hidden md:grid grid-cols-[3rem_6rem_minmax(0,1fr)_6rem_6rem_4.5rem] gap-4 px-4 py-2.5 bg-zinc-900 text-xs uppercase tracking-wide text-zinc-500">
+                        <span /><span>Item #</span><span>Product</span><span className="text-right">Lipari</span><span className="text-right">You</span><span className="text-right">Margin</span>
                     </div>
                     <ul className="divide-y divide-zinc-800">
                         {matches.slice(0, SHOW_AT_ONCE).map((p) => (
                             <li key={p.id}>
-                                <Link href={`/admin/inventory/${p.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[6rem_minmax(0,1fr)_6rem_6rem_4.5rem] gap-x-4 gap-y-0.5 items-center px-4 py-3 hover:bg-zinc-900 transition">
+                                <Link href={`/admin/inventory/${p.id}`} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] md:grid-cols-[3rem_6rem_minmax(0,1fr)_6rem_6rem_4.5rem] gap-x-4 gap-y-0.5 items-center px-4 py-2.5 hover:bg-zinc-900 transition">
+                                    <SafeImage src={thumb(p.image)} alt="" compact className="w-12 h-12 rounded-md bg-white" />
                                     <span className="hidden md:block font-mono text-sm text-zinc-400">{p.sku ?? "—"}</span>
                                     <span className="min-w-0">
-                                        <span className="block truncate">{p.name}</span>
+                                        <span className="block line-clamp-2">{p.name}</span>
                                         <span className="md:hidden block text-xs text-zinc-500 font-mono">#{p.sku}</span>
                                     </span>
                                     <span className="hidden md:block text-right tabular-nums text-zinc-400">{p.cost > 0 ? money(p.cost) : "—"}</span>
