@@ -81,7 +81,7 @@ export default async function LipariOrdersPage({ searchParams }: PageProps) {
             </div>
 
             {orders.length > 0 && (
-                <div className="flex gap-2 text-sm">
+                <div className="flex flex-wrap gap-2 text-sm">
                     {filters.map((f) => (
                         <Link key={f.key} href={f.key === "open" ? "/admin/lipari" : `/admin/lipari?show=${f.key}`} className={`px-3 py-1.5 rounded-lg ${show === f.key ? "bg-zinc-800 text-white font-semibold" : "text-zinc-400 hover:text-white"}`}>
                             {f.label} ({f.count})
@@ -102,7 +102,7 @@ export default async function LipariOrdersPage({ searchParams }: PageProps) {
                         const first = g.orders[0];
                         return (
                             <section key={g.batch ?? `single-${gi}`} className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                                <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-zinc-800 text-sm">
+                                <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-zinc-800 text-sm">
                                     <span className="text-zinc-400">
                                         {first.sentAt ? `Sent to Lipari ${formatDate(first.sentAt)}` : `Made ${formatDate(first.createdAt)}, not sent yet`}
                                         {" · "}{g.orders.length} {g.orders.length === 1 ? "order" : "orders"}
@@ -116,7 +116,7 @@ export default async function LipariOrdersPage({ searchParams }: PageProps) {
                                         const m = orderMoney(line);
                                         return (
                                             <li key={o.id}>
-                                                <Link href={`/admin/lipari/${o.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_minmax(0,1fr)_9rem_6rem] gap-x-4 gap-y-1 items-center px-5 py-3 hover:bg-zinc-800/50 transition">
+                                                <Link href={`/admin/lipari/${o.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_minmax(0,1fr)_9rem_6rem] gap-x-4 gap-y-1 items-center px-4 sm:px-5 py-3 hover:bg-zinc-800/50 transition">
                                                     <span className="font-mono text-sm text-zinc-400">{poNumber(o.id)}</span>
                                                     <span className="min-w-0 col-span-2 sm:col-span-1 order-3 sm:order-none">
                                                         <span className="block truncate">{line?.itemName ?? "—"}</span>

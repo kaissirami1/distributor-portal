@@ -47,7 +47,7 @@ export function ProductForm({ product, origins }: { product?: Product; origins: 
             {product && <input type="hidden" name="id" value={product.id} />}
             <input type="hidden" name="image" value={image} />
 
-            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-5">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-5">
                 <label className="block">
                     <span className="text-sm text-zinc-300">Product name *</span>
                     <input name="name" required defaultValue={product?.name} placeholder="e.g. Ashta Cream" className="admin-input mt-1.5" />
@@ -88,7 +88,7 @@ export function ProductForm({ product, origins }: { product?: Product; origins: 
             </div>
 
             {/* Photo */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-3">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3">
                 <p className="text-sm text-zinc-300">Photo</p>
                 <SafeImage src={image || null} alt="Product photo" className="w-full aspect-[4/3] rounded-lg border border-zinc-800" />
 

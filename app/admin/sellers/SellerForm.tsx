@@ -18,7 +18,7 @@ type Seller = {
 export function SellerForm({ seller }: { seller?: Partial<Seller> }) {
     const field = "admin-input mt-1.5";
     const label = "text-sm text-zinc-300";
-    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-5 grid sm:grid-cols-2 gap-4";
+    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 grid sm:grid-cols-2 gap-4";
 
     return (
         <form action={saveSeller} className="space-y-6 max-w-3xl">

@@ -44,7 +44,7 @@ export function AdminNav({ waiting, admin, theme: savedTheme }: { waiting: numbe
     const menu = (
         <nav className="flex flex-col h-full">
             {/* Phone menu only: a close button */}
-            <div className="lg:hidden px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+            <div className="lg:hidden px-4 sm:px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
                 <span className="text-sm text-zinc-400">Menu</span>
                 <button onClick={() => setOpen(false)} className="p-2 text-zinc-400 hover:text-white" aria-label="Close menu">
                     <CloseIcon />

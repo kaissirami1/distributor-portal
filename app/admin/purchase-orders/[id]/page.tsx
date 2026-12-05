@@ -170,7 +170,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
 
                 {/* Where the order is */}
                 {order.status === "cancelled" ? (
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm text-zinc-400">This order was cancelled.</p>
                         <form action={setOrderStatus}>
                             <input type="hidden" name="id" value={order.id} />
@@ -179,14 +179,14 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
                         </form>
                     </div>
                 ) : (
-                    <ol className="grid grid-cols-5 gap-1" aria-label="Order progress">
+                    <ol className="grid grid-cols-3 sm:grid-cols-5 gap-x-1 gap-y-3" aria-label="Order progress">
                         {STEPS.map((s, i) => {
                             const at = order[s.at];
                             const done = i <= stepIndex;
                             return (
                                 <li key={s.key} className="min-w-0" aria-current={i === stepIndex ? "step" : undefined}>
                                     <div className={`h-1.5 rounded-full ${done ? (i === stepIndex && !received ? "bg-amber-300" : "bg-green-400") : "bg-zinc-800"}`} />
-                                    <p className={`mt-2 text-xs sm:text-sm truncate ${done ? "text-white font-medium" : "text-zinc-500"}`}>{s.label}</p>
+                                    <p className={`mt-2 text-xs sm:text-sm leading-snug sm:truncate ${done ? "text-white font-medium" : "text-zinc-500"}`}>{s.label}</p>
                                     <p className="text-xs text-zinc-500 truncate">{done && at ? formatDate(at) : " "}</p>
                                 </li>
                             );
@@ -299,7 +299,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
 
                 {/* ── The order ─────────────────────────────────────────── */}
                 <Panel title="Products">
-                    <div className="overflow-x-auto -mx-5 px-5">
+                    <div className="overflow-x-auto -mx-4 px-4 sm:-mx-5 sm:px-5">
                         <table className="w-full text-sm min-w-[32rem]">
                             <thead>
                                 <tr className="text-left text-xs text-zinc-500 border-b border-zinc-800">

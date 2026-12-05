@@ -64,7 +64,7 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps) {
             )}
 
             {orders.length > 0 && (
-                <div className="flex gap-2 text-sm">
+                <div className="flex flex-wrap gap-2 text-sm">
                     <Link href="/admin/purchase-orders" className={`px-3 py-1.5 rounded-lg ${!showAll ? "bg-zinc-800 text-white font-semibold" : "text-zinc-400 hover:text-white"}`}>Open ({open.length})</Link>
                     <Link href="/admin/purchase-orders?show=all" className={`px-3 py-1.5 rounded-lg ${showAll ? "bg-zinc-800 text-white font-semibold" : "text-zinc-400 hover:text-white"}`}>All ({orders.length})</Link>
                 </div>
@@ -82,7 +82,7 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps) {
                         const total = o.status === "received" ? receivedTotal(o.lines) : orderTotal(o.lines);
                         return (
                             <li key={o.id}>
-                                <Link href={`/admin/purchase-orders/${o.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6.5rem_minmax(0,1fr)_7rem_8rem] gap-x-4 gap-y-1 items-center px-5 py-4 hover:bg-zinc-800/50 transition">
+                                <Link href={`/admin/purchase-orders/${o.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6.5rem_minmax(0,1fr)_7rem_8rem] gap-x-4 gap-y-1 items-center px-4 sm:px-5 py-4 hover:bg-zinc-800/50 transition">
                                     <span className="font-mono text-sm text-zinc-400 order-1 sm:order-none">{poNumber(o.id)}</span>
                                     <span className="min-w-0 col-span-2 sm:col-span-1 order-3 sm:order-none">
                                         <span className="block font-medium truncate">{o.sellerName}</span>

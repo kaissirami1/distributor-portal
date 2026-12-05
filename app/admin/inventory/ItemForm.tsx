@@ -52,7 +52,7 @@ export function ItemForm({ item, sellers, presetSellerId }: { item?: Item; selle
     const field = "admin-input mt-1.5";
     const label = "text-sm text-zinc-300";
     const hint = "block text-xs text-zinc-500 mt-1";
-    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-5 grid sm:grid-cols-2 gap-4";
+    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 grid sm:grid-cols-2 gap-4";
 
     return (
         <form action={saveItem} className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
@@ -162,7 +162,7 @@ export function ItemForm({ item, sellers, presetSellerId }: { item?: Item; selle
                     </p>
                 </section>
 
-                <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5">
                     <label className="block">
                         <span className={label}>Notes</span>
                         <textarea name="notes" rows={3} defaultValue={item?.notes ?? ""} placeholder="Shelf life, storage temperature, anything to remember" className={`${field} resize-y`} />
@@ -175,7 +175,7 @@ export function ItemForm({ item, sellers, presetSellerId }: { item?: Item; selle
                 </div>
             </div>
 
-            <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+            <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5">
                 <p className="text-sm text-zinc-300 mb-3">Photo</p>
                 <PhotoField name="image" initial={item?.image} onUploadingChange={setUploading} />
             </section>

@@ -134,7 +134,7 @@ export default async function AdminDashboardPage() {
 
             {/* ── Money that needs attention ── */}
             {(overdueSales.length > 0 || unpaidBills.length > 0) && (
-                <Link href="/admin/payments" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-red-900/60 bg-red-950/20 px-5 py-4 hover:border-red-800 transition">
+                <Link href="/admin/payments" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-red-900/60 bg-red-950/20 px-4 sm:px-5 py-4 hover:border-red-800 transition">
                     <p className="font-semibold">Payments</p>
                     {overdueSales.length > 0 && (
                         <p className="text-sm text-red-300">{overdueSales.length} overdue from stores · {money(overdueSales.reduce((n, s) => n + s.revenue, 0))}</p>
