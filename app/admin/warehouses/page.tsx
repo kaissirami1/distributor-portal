@@ -48,7 +48,7 @@ export default async function WarehousesPage({ searchParams }: PageProps) {
                     {warehouses.map((w) => {
                         const status = warehouseLabel(w.status);
                         return (
-                            <Link key={w.id} href={`/admin/warehouses/${w.id}`} className="block bg-zinc-900 border border-zinc-800 rounded-xl p-5 hover:border-zinc-600 transition">
+                            <Link key={w.id} href={`/admin/warehouses/${w.id}`} className="block bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 hover:border-zinc-600 transition">
                                 <div className="flex items-start justify-between gap-3">
                                     <p className="font-semibold">{w.name}</p>
                                     <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold ${status.badge}`}>{status.label}</span>

@@ -91,7 +91,7 @@ export function PurchaseOrderForm({ sellers, items, order, presetSellerId, defau
 
     const field = "admin-input mt-1.5";
     const label = "text-sm text-zinc-300";
-    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-5";
+    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5";
 
     return (
         <form action={formAction} className="space-y-6">

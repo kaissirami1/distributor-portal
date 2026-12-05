@@ -23,7 +23,7 @@ type Warehouse = {
 export function WarehouseForm({ warehouse }: { warehouse?: Warehouse }) {
     const field = "admin-input mt-1.5";
     const label = "text-sm text-zinc-300";
-    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-5 grid sm:grid-cols-2 gap-4";
+    const box = "bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 grid sm:grid-cols-2 gap-4";
     const money = (name: keyof Warehouse, text: string, hint: string) => (
         <label className="block">
             <span className={label}>{text}</span>
@@ -102,7 +102,7 @@ export function WarehouseForm({ warehouse }: { warehouse?: Warehouse }) {
                 {money("deliveryFee", "Delivery to a store", "Per delivery")}
             </section>
 
-            <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+            <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5">
                 <label className="block">
                     <span className={label}>Notes</span>
                     <textarea name="notes" rows={3} defaultValue={warehouse?.notes ?? ""} placeholder="Food-grade? Minimums? Anything from the quote" className={`${field} resize-y`} />

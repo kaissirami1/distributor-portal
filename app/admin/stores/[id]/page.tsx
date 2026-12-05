@@ -92,7 +92,7 @@ export default async function StorePage({ params, searchParams }: PageProps) {
 
             {/* ── Next step ── */}
             {(store.nextStep || store.followUpOn) && (
-                <div className={`flex flex-wrap items-center gap-3 rounded-xl border px-5 py-4 ${overdue ? "border-red-900 bg-red-950/30" : "border-amber-900/60 bg-amber-950/20"}`}>
+                <div className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 sm:px-5 py-4 ${overdue ? "border-red-900 bg-red-950/30" : "border-amber-900/60 bg-amber-950/20"}`}>
                     <div className="flex-1 min-w-48">
                         <p className="text-xs uppercase tracking-wide text-zinc-400">Next step{store.followUpOn ? ` · ${overdue ? "overdue since" : "on"} ${formatDate(store.followUpOn)}` : ""}</p>
                         <p className="font-medium mt-0.5">{store.nextStep || "Follow up"}</p>

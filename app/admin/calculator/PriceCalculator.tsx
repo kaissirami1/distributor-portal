@@ -123,13 +123,13 @@ export function PriceCalculator() {
         <div className="grid lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
             {/* Inputs */}
             <div className="space-y-5 min-w-0">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5">
                     <label className="text-sm text-gray-400 block mb-1" htmlFor="calc-name">Product name</label>
                     <input id="calc-name" value={form.name} onChange={(e) => update("name", e.target.value)} className="admin-input" />
                 </div>
 
                 {GROUPS.map((group) => (
-                    <fieldset key={group.title} className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                    <fieldset key={group.title} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5">
                         <legend className="sr-only">{group.title}</legend>
                         <h2 className="font-semibold mb-1">{group.title}</h2>
                         {group.hint && <p className="text-xs text-gray-500 mb-3">{group.hint}</p>}
@@ -198,7 +198,7 @@ export function PriceCalculator() {
 
             {/* Results */}
             <div className="space-y-4 lg:sticky lg:top-6 min-w-0" aria-live="polite">
-                <div className="bg-zinc-900 border border-amber-300/40 rounded-xl p-5">
+                <div className="bg-zinc-900 border border-amber-300/40 rounded-xl p-4 sm:p-5">
                     <p className="text-xs uppercase tracking-wider text-gray-500">
                         Charge stores{form.name.trim() ? ` for ${form.name.trim()}` : ""}
                     </p>
@@ -223,7 +223,7 @@ export function PriceCalculator() {
                     </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5">
                     <p className="text-xs uppercase tracking-wider text-gray-500 mb-3">Where each dollar of the case price goes</p>
                     {r ? (
                         <>
@@ -254,7 +254,7 @@ export function PriceCalculator() {
                     )}
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-3">
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3">
                     <p className="text-xs uppercase tracking-wider text-gray-500">On the store shelf</p>
                     <p className="text-sm text-gray-400">
                         With the store's margin added, shoppers would pay about{" "}

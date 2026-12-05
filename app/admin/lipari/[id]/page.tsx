@@ -140,7 +140,7 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
 
             {/* Where the order is */}
             {order.status === "cancelled" ? (
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-zinc-400">This order was cancelled.</p>
                     <form action={setLipariStatus}>
                         <input type="hidden" name="id" value={order.id} />

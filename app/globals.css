@@ -60,6 +60,43 @@
   }
 }
 
+/* The rest of the phone fixes sit under the page's own sizes, so a box given a
+   size on purpose keeps it. */
+@layer base {
+  @media (max-width: 767px) {
+    /* Boxes never stick out past the screen: they shrink to the space they're in */
+    [data-admin-theme] :is(input, select, textarea, label, fieldset) {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    /* A dropdown with a long choice cuts it off with "…" instead of growing wider */
+    [data-admin-theme] select {
+      text-overflow: ellipsis;
+    }
+
+    /* iPhones draw date and time boxes wider than the screen and centered; keep them the
+       same width as the other boxes, with the date on the left */
+    [data-admin-theme] :is(input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"]) {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      min-height: 2.5rem;
+      text-align: left;
+    }
+
+    [data-admin-theme] input::-webkit-date-and-time-value {
+      text-align: left;
+    }
+
+    /* Pictures and drawings shrink to fit too */
+    [data-admin-theme] :is(img, svg, video, iframe) {
+      max-width: 100%;
+    }
+  }
+}
+
+
 /* ── Admin bright mode ──────────────────────────────────────────────────────
    The admin's pages are written in dark colors. Bright mode swaps what those
    colors mean on the admin's wrapper (app/admin/layout.tsx), so every page
