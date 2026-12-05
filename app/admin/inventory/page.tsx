@@ -79,7 +79,7 @@ export default async function InventoryPage({ searchParams }: PageProps) {
             <form action="/admin/inventory" method="GET" className="flex flex-wrap gap-2">
                 <label className="flex-1 min-w-56 flex items-center gap-2 bg-black border border-zinc-700 rounded-lg px-3 focus-within:border-zinc-500">
                     <SearchIcon className="w-4 h-4 text-zinc-500" />
-                    <input name="q" defaultValue={searchQuery} placeholder="Search or scan: name, barcode, SKU, seller, batch #" aria-label="Search inventory" className="flex-1 bg-transparent py-2 text-sm focus:outline-none" />
+                    <input name="q" defaultValue={searchQuery} placeholder="Search or scan: name, barcode, SKU, seller, batch #" aria-label="Search inventory" className="flex-1 min-w-0 bg-transparent py-2 text-sm focus:outline-none" />
                 </label>
                 {low && <input type="hidden" name="low" value="1" />}
                 <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-black hover:bg-zinc-200">Search</button>

@@ -51,14 +51,14 @@ export function Panel({
     className?: string;
 }) {
     return (
-        <section className={`bg-zinc-900 border border-zinc-800 rounded-xl ${className}`}>
+        <section className={`min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl ${className}`}>
             {(title || action) && (
-                <div className="flex items-center justify-between gap-3 px-5 pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5 sm:pt-5">
                     {title && <h2 className="font-semibold">{title}</h2>}
                     {action}
                 </div>
             )}
-            <div className="p-5">{children}</div>
+            <div className="p-4 sm:p-5">{children}</div>
         </section>
     );
 }
@@ -68,10 +68,11 @@ export function Stat({ label, value, tone = "text-white", href }: { label: strin
     const inner = (
         <>
             <p className="text-sm text-zinc-400">{label}</p>
-            <p className={`text-3xl font-bold tabular-nums mt-1 ${tone}`}>{value}</p>
+            {/* Smaller on phones, so money like $12,345.67 fits two tiles side by side */}
+            <p className={`text-xl sm:text-2xl md:text-3xl font-bold tabular-nums mt-1 break-words ${tone}`}>{value}</p>
         </>
     );
-    const classes = "block bg-zinc-900 border border-zinc-800 rounded-xl p-5";
+    const classes = "block min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5";
     return href
         ? <Link href={href} className={`${classes} hover:border-zinc-600 transition`}>{inner}</Link>
         : <div className={classes}>{inner}</div>;

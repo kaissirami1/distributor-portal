@@ -110,9 +110,9 @@ export default async function StoresPage({ searchParams }: PageProps) {
 
             <form action="/admin/stores" method="GET" className="flex gap-2">
                 {stageFilter !== "all" && <input type="hidden" name="stage" value={stageFilter} />}
-                <label className="flex-1 flex items-center gap-2 bg-black border border-zinc-700 rounded-lg px-3 focus-within:border-zinc-500">
+                <label className="flex-1 min-w-0 flex items-center gap-2 bg-black border border-zinc-700 rounded-lg px-3 focus-within:border-zinc-500">
                     <SearchIcon className="w-4 h-4 text-zinc-500" />
-                    <input name="q" defaultValue={searchQuery} placeholder="Search by store, city, type or contact" aria-label="Search stores" className="flex-1 bg-transparent py-2 text-sm focus:outline-none" />
+                    <input name="q" defaultValue={searchQuery} placeholder="Search by store, city, type or contact" aria-label="Search stores" className="flex-1 min-w-0 bg-transparent py-2 text-sm focus:outline-none" />
                 </label>
                 <button type="submit" className="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-black hover:bg-zinc-200">Search</button>
             </form>

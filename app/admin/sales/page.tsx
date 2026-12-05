@@ -162,7 +162,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
                 <>
                     <div className="grid lg:grid-cols-2 gap-6">
                         <Panel title="By product">
-                            <table className="w-full text-sm">
+                            <div className="overflow-x-auto -mx-4 px-4 sm:-mx-5 sm:px-5"><table className="w-full text-sm">
                                 <thead className="text-xs uppercase tracking-wide text-zinc-500 text-left">
                                     <tr><th className="pb-2 font-normal">Product</th><th className="pb-2 font-normal text-right">Units</th><th className="pb-2 font-normal text-right">Revenue</th></tr>
                                 </thead>
@@ -178,11 +178,11 @@ export default async function SalesPage({ searchParams }: PageProps) {
                                         </tr>
                                     ))}
                                 </tbody>
-                            </table>
+                            </table></div>
                         </Panel>
 
                         <Panel title="By month">
-                            <table className="w-full text-sm">
+                            <div className="overflow-x-auto -mx-4 px-4 sm:-mx-5 sm:px-5"><table className="w-full text-sm">
                                 <thead className="text-xs uppercase tracking-wide text-zinc-500 text-left">
                                     <tr><th className="pb-2 font-normal">Month</th><th className="pb-2 font-normal text-right">Units</th><th className="pb-2 font-normal text-right">Revenue</th></tr>
                                 </thead>
@@ -195,7 +195,7 @@ export default async function SalesPage({ searchParams }: PageProps) {
                                         </tr>
                                     ))}
                                 </tbody>
-                            </table>
+                            </table></div>
                         </Panel>
                     </div>
 

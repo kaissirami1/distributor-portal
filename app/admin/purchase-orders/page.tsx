@@ -64,7 +64,7 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps) {
             )}
 
             {orders.length > 0 && (
-                <div className="flex gap-2 text-sm">
+                <div className="flex flex-wrap gap-2 text-sm">
                     <Link href="/admin/purchase-orders" className={`px-3 py-1.5 rounded-lg ${!showAll ? "bg-zinc-800 text-white font-semibold" : "text-zinc-400 hover:text-white"}`}>Open ({open.length})</Link>
                     <Link href="/admin/purchase-orders?show=all" className={`px-3 py-1.5 rounded-lg ${showAll ? "bg-zinc-800 text-white font-semibold" : "text-zinc-400 hover:text-white"}`}>All ({orders.length})</Link>
                 </div>

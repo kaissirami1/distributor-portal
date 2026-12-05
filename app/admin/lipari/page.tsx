@@ -81,7 +81,7 @@ export default async function LipariOrdersPage({ searchParams }: PageProps) {
             </div>
 
             {orders.length > 0 && (
-                <div className="flex gap-2 text-sm">
+                <div className="flex flex-wrap gap-2 text-sm">
                     {filters.map((f) => (
                         <Link key={f.key} href={f.key === "open" ? "/admin/lipari" : `/admin/lipari?show=${f.key}`} className={`px-3 py-1.5 rounded-lg ${show === f.key ? "bg-zinc-800 text-white font-semibold" : "text-zinc-400 hover:text-white"}`}>
                             {f.label} ({f.count})

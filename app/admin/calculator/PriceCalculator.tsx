@@ -202,7 +202,7 @@ export function PriceCalculator() {
                     <p className="text-xs uppercase tracking-wider text-gray-500">
                         Charge stores{form.name.trim() ? ` for ${form.name.trim()}` : ""}
                     </p>
-                    <p className="text-4xl font-bold tabular-nums mt-1">
+                    <p className="text-3xl sm:text-4xl font-bold tabular-nums mt-1 break-words">
                         {r ? money(r.price) : "–"} <span className="text-base font-normal text-gray-500">per case</span>
                     </p>
                     <p className="text-sm text-gray-400 mt-2">

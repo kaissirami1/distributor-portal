@@ -156,7 +156,7 @@ export default async function SellerPage({ params, searchParams }: PageProps) {
                         {deliveries.length === 0 ? (
                             <p className="text-sm text-zinc-500">Nothing received from them yet. Use &quot;Receive stock&quot; on an item.</p>
                         ) : (
-                            <div className="overflow-x-auto -mx-5 px-5">
+                            <div className="overflow-x-auto -mx-4 px-4 sm:-mx-5 sm:px-5">
                                 <table className="w-full text-sm">
                                     <thead className="text-xs uppercase tracking-wide text-zinc-500 text-left">
                                         <tr>

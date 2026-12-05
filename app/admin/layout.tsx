@@ -30,7 +30,7 @@ export default async function AdminLayout({
             <div className="contents print:hidden">
                 <AdminNav waiting={waiting} admin={admin} theme={theme} />
             </div>
-            <main className="flex-1 min-w-0 px-4 py-6 md:px-8 md:py-8 max-w-6xl print:p-0 print:max-w-none">{children}</main>
+            <main className="flex-1 min-w-0 px-4 py-6 md:px-8 md:py-8 max-w-6xl break-words print:p-0 print:max-w-none">{children}</main>
         </div>
     );
 }
