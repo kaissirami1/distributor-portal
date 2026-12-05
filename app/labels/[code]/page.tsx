@@ -68,6 +68,7 @@ export default async function PalletLabelsPage({ params }: PageProps) {
                 {labels.map(({ key, o, l, n, count }) => (
                     <section key={key} className="label bg-white rounded-lg shadow-sm border" style={{ borderColor: "#ddd", padding: "0.25in" }}>
                         <Barcode value={o.doCode!} height={110} className="w-full h-auto" />
+                        <p style={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 22, fontWeight: 700, letterSpacing: 3, textAlign: "center", marginTop: 4 }}>{o.doCode}</p>
                         <div style={{ marginTop: 12, borderTop: "1px solid #ddd", paddingTop: 10 }}>
                             <p style={{ fontSize: 26, fontWeight: 800, letterSpacing: 0.5 }}>{poNumber(o.id)}</p>
                             <p style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{l?.item?.sku ? `#${l.item.sku} · ` : ""}{l?.itemName}</p>
