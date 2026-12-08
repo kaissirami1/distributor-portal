@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { money } from "@/lib/inventory";
 import { poNumber } from "@/lib/purchaseOrders";
-import { LIPARI_OPEN, getLipari, lipariStep, orderMoney } from "@/lib/lipari";
+import { LIPARI_OPEN, getLipari, isMixed, lipariStep, orderCases, orderMoney, orderTitle } from "@/lib/lipari";
 import { AdminLink, EmptyState, PageHeader, Stat } from "@/components/admin/ui";
 import { CheckIcon, PlusIcon } from "@/components/admin/icons";
 import { LipariTabs } from "./LipariTabs";
@@ -37,7 +37,7 @@ export default async function LipariOrdersPage({ searchParams }: PageProps) {
     const storesOwe = orders.flatMap((o) => o.sales).filter((s) => !s.paidAt).reduce((n, s) => n + s.revenue, 0);
     const youOwe = orders.map((o) => o.bill).filter((b) => b && !b.paidAt).reduce((n, b) => n + b!.amount, 0);
     const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    const profitThisMonth = orders.filter((o) => o.status === "delivered" && o.deliveredAt && o.deliveredAt >= monthStart).reduce((n, o) => n + orderMoney(o.lines[0]).profit, 0);
+    const profitThisMonth = orders.filter((o) => o.status === "delivered" && o.deliveredAt && o.deliveredAt >= monthStart).reduce((n, o) => n + orderMoney(o.lines).profit, 0);
 
     // Orders emailed to Lipari together stay together
     const groups: { batch: string | null; orders: typeof shown }[] = [];
@@ -113,19 +113,20 @@ export default async function LipariOrdersPage({ searchParams }: PageProps) {
                                     {g.orders.map((o) => {
                                         const line = o.lines[0];
                                         const step = lipariStep(o.status);
-                                        const m = orderMoney(line);
+                                        const m = orderMoney(o.lines);
+                                        const mixed = isMixed(o.lines);
                                         return (
                                             <li key={o.id}>
                                                 <Link href={`/admin/lipari/${o.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[6rem_minmax(0,1fr)_9rem_6rem] gap-x-4 gap-y-1 items-center px-4 sm:px-5 py-3 hover:bg-zinc-800/50 transition">
                                                     <span className="font-mono text-sm text-zinc-400">{poNumber(o.id)}</span>
                                                     <span className="min-w-0 col-span-2 sm:col-span-1 order-3 sm:order-none">
-                                                        <span className="block truncate">{line?.itemName ?? "—"}</span>
+                                                        <span className="block truncate">{orderTitle(o.lines)}</span>
                                                         <span className="block text-xs text-zinc-500 truncate">
-                                                            {[line?.item?.sku && `#${line.item.sku}`, line && `${line.cases} cases`, o.storeName && `→ ${o.storeName}`].filter(Boolean).join(" · ")}
+                                                            {[!mixed && line?.item?.sku && `#${line.item.sku}`, line && `${orderCases(o.lines)} cases`, o.storeName && `→ ${o.storeName}`].filter(Boolean).join(" · ")}
                                                         </span>
                                                     </span>
                                                     <span className="justify-self-end sm:justify-self-start"><span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${step.badge}`}>{step.label}</span></span>
-                                                    <span className={`hidden sm:block text-right text-sm tabular-nums ${m.profit < 0 ? "text-red-400" : "text-green-400"}`} title="Your profit">{line?.salePrice !== null && line?.salePrice !== undefined ? money(m.profit) : "—"}</span>
+                                                    <span className={`hidden sm:block text-right text-sm tabular-nums ${m.profit < 0 ? "text-red-400" : "text-green-400"}`} title="Your profit">{line && o.lines.every((l) => l.salePrice !== null) ? money(m.profit) : "—"}</span>
                                                 </Link>
                                             </li>
                                         );

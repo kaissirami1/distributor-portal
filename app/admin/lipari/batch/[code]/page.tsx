@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 import { formatDate } from "@/lib/dates";
 import { money } from "@/lib/inventory";
 import { poNumber, termsLabel } from "@/lib/purchaseOrders";
-import { getLipari, lipariStep, oneLine, orderMoney } from "@/lib/lipari";
+import { getLipari, isMixed, lipariStep, oneLine, orderCases, orderMoney, orderTitle } from "@/lib/lipari";
 import { AdminButton, AdminLink, PageHeader, Panel } from "@/components/admin/ui";
 import { CheckIcon } from "@/components/admin/icons";
 import { MessageBox } from "../../../purchase-orders/OrderTools";
@@ -26,7 +26,7 @@ export default async function LipariBatchPage({ params, searchParams }: PageProp
         where: { batchCode: code, status: { not: "cancelled" } },
         orderBy: { id: "asc" },
         include: {
-            lines: { include: { item: { select: { sku: true } } } },
+            lines: { orderBy: { id: "asc" }, include: { item: { select: { sku: true } } } },
             store: { select: { name: true, address: true, city: true, contactName: true, phone: true } },
             warehouse: true,
         },
@@ -38,8 +38,8 @@ export default async function LipariBatchPage({ params, searchParams }: PageProp
     const unsent = orders.filter((o) => o.status === "draft").length;
     const qty = (cases: number, pallets: number | null) => (pallets ? `${pallets} pallet${pallets === 1 ? "" : "s"} (${cases} cases)` : `${cases} cases`);
     const labelsUrl = `${site.url}/labels/${code}`;
-    const totalLipari = orders.reduce((n, o) => n + orderMoney(o.lines[0]).cost, 0);
-    const totalStores = orders.reduce((n, o) => n + orderMoney(o.lines[0]).sale, 0);
+    const totalLipari = orders.reduce((n, o) => n + orderMoney(o.lines).cost, 0);
+    const totalStores = orders.reduce((n, o) => n + orderMoney(o.lines).sale, 0);
     const signOff = `Thank you,\n${admin}\n${site.name}\n${site.phone} · ${site.email}`;
 
     // To Lipari: products, quantities, prices, where to ship and the labels. Never which store.
@@ -47,8 +47,16 @@ export default async function LipariBatchPage({ params, searchParams }: PageProp
         `Hi ${lipari?.contactName?.split(" ")[0] || "Lipari team"},`,
         `Please see our purchase order${orders.length === 1 ? "" : "s"} below. ${orders.length === 1 ? "It has" : "Each one is a separate order with"} its own pallet label.`,
         orders.map((o) => {
+            const priced = (l: (typeof o.lines)[number]) => `${money(l.unitCost)} per case = ${money(l.cases * l.unitCost)}`;
+            // A mixed pallet: one PO and one label, every product built onto the same pallet
+            if (isMixed(o.lines)) {
+                return [
+                    `${poNumber(o.id)}: ONE MIXED PALLET (${orderCases(o.lines)} cases), please build all of these on one pallet:`,
+                    ...o.lines.map((l) => `   ${l.item?.sku ? `#${l.item.sku} ` : ""}${l.itemName}: ${l.cases} cases at ${priced(l)}`),
+                ].join("\n");
+            }
             const l = o.lines[0];
-            return `${poNumber(o.id)}: ${l?.item?.sku ? `#${l.item.sku} ` : ""}${l?.itemName ?? ""}\n   ${l ? qty(l.cases, l.pallets) : ""} at ${money(l?.unitCost ?? 0)} per case = ${money((l?.cases ?? 0) * (l?.unitCost ?? 0))}`;
+            return `${poNumber(o.id)}: ${l?.item?.sku ? `#${l.item.sku} ` : ""}${l?.itemName ?? ""}\n   ${l ? `${qty(l.cases, l.pallets)} at ${priced(l)}` : ""}`;
         }).join("\n\n"),
         `Total: ${money(totalLipari)}`,
         `Ship everything to:\n${first.shipTo ?? "(warehouse address)"}${wh?.hours ? `\nReceiving hours: ${wh.hours}` : ""}`,
@@ -68,7 +76,7 @@ export default async function LipariBatchPage({ params, searchParams }: PageProp
             const s = o.store;
             return [
                 `Barcode ${o.doCode}  (${poNumber(o.id)})`,
-                `   ${l?.itemName ?? ""}: ${l ? qty(l.cases, l.pallets) : ""}`,
+                isMixed(o.lines) ? `   Mixed pallet: ${o.lines.length} products, ${orderCases(o.lines)} cases` : `   ${l?.itemName ?? ""}: ${l ? qty(l.cases, l.pallets) : ""}`,
                 `   Deliver to: ${s ? oneLine(s.name, s.address, s.city) : o.storeName ?? "(store)"}`,
                 s?.contactName || s?.phone ? `   Store contact: ${[s?.contactName, s?.phone].filter(Boolean).join(", ")}` : null,
             ].filter(Boolean).join("\n");
@@ -123,13 +131,12 @@ export default async function LipariBatchPage({ params, searchParams }: PageProp
             <Panel title="The orders">
                 <ul className="divide-y divide-zinc-800 -my-2">
                     {orders.map((o) => {
-                        const l = o.lines[0];
                         const step = lipariStep(o.status);
                         return (
                             <li key={o.id}>
                                 <Link href={`/admin/lipari/${o.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 -mx-2 px-2 rounded-lg hover:bg-zinc-800/60 transition">
                                     <span className="font-mono text-sm text-zinc-400">{poNumber(o.id)}</span>
-                                    <span className="flex-1 min-w-48 text-sm">{l?.itemName}<span className="text-zinc-500"> → {o.storeName}</span></span>
+                                    <span className="flex-1 min-w-48 text-sm">{orderTitle(o.lines)}<span className="text-zinc-500"> → {o.storeName}</span></span>
                                     <span className="font-mono text-xs text-zinc-500">{o.doCode}</span>
                                     <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${step.badge}`}>{step.label}</span>
                                 </Link>

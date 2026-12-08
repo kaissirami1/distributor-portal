@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { isMixed, orderCases, palletCount } from "@/lib/lipari";
 import { site } from "@/lib/site";
 import { poNumber } from "@/lib/purchaseOrders";
 import { Barcode } from "@/components/Barcode";
@@ -28,15 +29,15 @@ export default async function PalletLabelsPage({ params }: PageProps) {
             doCode: true,
             sellerName: true,
             warehouse: { select: { name: true } },
-            lines: { select: { itemName: true, cases: true, pallets: true, item: { select: { sku: true } } } },
+            lines: { orderBy: { id: "asc" }, select: { itemName: true, cases: true, pallets: true, item: { select: { sku: true } } } },
         },
     });
     if (orders.length === 0) notFound();
 
-    // One label per pallet (an order by the case gets one label)
+    // One label per pallet (an order by the case, or a mixed pallet, gets one label)
     const labels = orders.flatMap((o) => {
         const l = o.lines[0];
-        const count = Math.max(1, l?.pallets ?? 1);
+        const count = palletCount(o.lines);
         return Array.from({ length: count }, (_, i) => ({ key: `${o.id}-${i}`, o, l, n: i + 1, count }));
     });
 
@@ -68,10 +69,22 @@ export default async function PalletLabelsPage({ params }: PageProps) {
                 {labels.map(({ key, o, l, n, count }) => (
                     <section key={key} className="label bg-white rounded-lg shadow-sm border" style={{ borderColor: "#ddd", padding: "0.25in" }}>
                         <Barcode value={o.doCode!} height={110} className="w-full h-auto" />
+                        <p style={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 22, fontWeight: 700, letterSpacing: 3, textAlign: "center", marginTop: 4 }}>{o.doCode}</p>
                         <div style={{ marginTop: 12, borderTop: "1px solid #ddd", paddingTop: 10 }}>
                             <p style={{ fontSize: 26, fontWeight: 800, letterSpacing: 0.5 }}>{poNumber(o.id)}</p>
-                            <p style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{l?.item?.sku ? `#${l.item.sku} · ` : ""}{l?.itemName}</p>
-                            <p style={{ fontSize: 15, marginTop: 8 }}>Pallet <strong>{n}</strong> of {count}{l && !l.pallets ? ` · ${l.cases} cases` : ""}</p>
+                            {isMixed(o.lines) ? (
+                                <>
+                                    <p style={{ fontSize: 15, fontWeight: 700, marginTop: 4 }}>MIXED PALLET · {o.lines.length} products · {orderCases(o.lines)} cases</p>
+                                    <ul style={{ fontSize: 12, marginTop: 4, lineHeight: 1.35 }}>
+                                        {o.lines.map((x, i) => <li key={i}>{x.cases} × {x.item?.sku ? `#${x.item.sku} ` : ""}{x.itemName}</li>)}
+                                    </ul>
+                                </>
+                            ) : (
+                                <>
+                                    <p style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{l?.item?.sku ? `#${l.item.sku} · ` : ""}{l?.itemName}</p>
+                                    <p style={{ fontSize: 15, marginTop: 8 }}>Pallet <strong>{n}</strong> of {count}{l && !l.pallets ? ` · ${l.cases} cases` : ""}</p>
+                                </>
+                            )}
                             {o.warehouse && <p style={{ fontSize: 13, marginTop: 8, color: "#444" }}>Ship to: {o.warehouse.name}</p>}
                         </div>
                     </section>

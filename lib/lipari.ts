@@ -4,7 +4,8 @@ import { prisma } from "./prisma";
 // ─────────────────────────────────────────────────────────────────────────────
 // Admin → Lipari: selling Lipari Distributions' products to stores.
 // Each product we order is its own purchase order (PO) with its own delivery
-// barcode (DO). Lipari ships the pallets to our 3PL warehouse, the 3PL scans
+// barcode (DO), or several products for one store share one mixed pallet
+// (one PO, one DO). Lipari ships the pallets to our 3PL warehouse, the 3PL scans
 // the barcode and delivers to the store, the store pays us, and we pay Lipari.
 // Lipari never sees which store an order is for, or what we charge.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -39,13 +40,22 @@ export function newDeliveryCode() {
 // The private link for a group of orders' pallet labels (long and random, so it can't be guessed)
 export const newBatchCode = () => randomBytes(18).toString("base64url");
 
-// What the store owes us / we earn on one order
-export const orderMoney = (line: { cases: number; unitCost: number; salePrice: number | null } | undefined) => {
-    if (!line) return { cost: 0, sale: 0, profit: 0 };
-    const cost = line.cases * line.unitCost;
-    const sale = line.cases * (line.salePrice ?? 0);
+// What the store owes us / we earn on one order (one product, or every product on a mixed pallet)
+type MoneyLine = { cases: number; unitCost: number; salePrice: number | null };
+export const orderMoney = (lines: MoneyLine | MoneyLine[] | undefined) => {
+    const all = Array.isArray(lines) ? lines : lines ? [lines] : [];
+    const cost = all.reduce((n, l) => n + l.cases * l.unitCost, 0);
+    const sale = all.reduce((n, l) => n + l.cases * (l.salePrice ?? 0), 0);
     return { cost, sale, profit: sale - cost };
 };
+
+// A mixed pallet: one store, several products on one pallet, one purchase order and one barcode.
+// Lipari's minimum order is one pallet (about 1,500 lb).
+export const isMixed = (lines: unknown[]) => lines.length > 1;
+export const orderCases = (lines: { cases: number }[]) => lines.reduce((n, l) => n + l.cases, 0);
+export const orderTitle = (lines: { itemName: string }[]) => (lines.length > 1 ? `Mixed pallet: ${lines.length} products` : lines[0]?.itemName ?? "—");
+// How many pallet labels an order gets: a mixed pallet or an order by the case gets one
+export const palletCount = (lines: { pallets: number | null }[]) => (lines.length === 1 ? Math.max(1, lines[0].pallets ?? 1) : 1);
 
 // A store's or 3PL's address on one line, skipping a part that's already in it (e.g. a store named "…, Anaheim" in Anaheim)
 export const oneLine = (...parts: (string | null | undefined)[]) =>
