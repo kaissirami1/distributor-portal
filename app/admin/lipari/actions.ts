@@ -34,12 +34,14 @@ export type OrderRow = {
 export type OrderFormState = { error?: string };
 
 // One purchase order per row, each with its own delivery barcode, all in one batch (one email to Lipari).
-// With an id, edits that one order instead (only before it ships).
+// A mixed pallet ("mixed" = 1) is one store and several products on one pallet: one purchase order,
+// one barcode, a line per product. With an id, edits that one order instead (only before it ships).
 export async function saveLipariOrders(_prev: OrderFormState, formData: FormData): Promise<OrderFormState> {
     const admin = await requireAdmin();
     const lipari = await getLipari();
     if (!lipari) return { error: "Lipari isn't in your sellers list." };
     const editId = Number(formData.get("id")) || null;
+    const mixed = text(formData, "mixed") === "1";
 
     const warehouseId = Number(formData.get("warehouseId")) || null;
     const warehouse = warehouseId ? await prisma.warehouse.findUnique({ where: { id: warehouseId } }) : null;
@@ -55,7 +57,13 @@ export async function saveLipariOrders(_prev: OrderFormState, formData: FormData
         return { error: "Something went wrong with the products. Please try again." };
     }
     if (rows.length === 0) return { error: "Add at least one product." };
-    if (editId && rows.length !== 1) return { error: "An order holds one product." };
+    if (editId && !mixed && rows.length !== 1) return { error: "An order holds one product." };
+    // A mixed pallet: every product goes to one store, by the case
+    if (mixed) {
+        const storeId = rows[0]?.storeId, storeTerms = rows[0]?.storeTerms;
+        if (!storeId) return { error: "Pick the store this mixed pallet is for." };
+        rows = rows.map((r) => ({ ...r, storeId, storeTerms, by: "case", perPallet: "" }));
+    }
 
     const [items, stores] = await Promise.all([
         prisma.inventoryItem.findMany({ where: { id: { in: rows.map((r) => Number(r.itemId) || 0) } } }),
@@ -67,13 +75,13 @@ export async function saveLipariOrders(_prev: OrderFormState, formData: FormData
         storeTerms: number; cost: number; sale: number; cases: number; pallets: number | null; perPallet: number | null;
     }[] = [];
     for (const [i, r] of rows.entries()) {
-        const row = rows.length > 1 ? `Order ${i + 1}: ` : "";
+        const row = rows.length > 1 ? `${mixed ? "Product" : "Order"} ${i + 1}: ` : "";
         const item = items.find((it) => it.id === Number(r.itemId));
         const store = stores.find((s) => s.id === Number(r.storeId));
         const qty = Number(r.qty), per = Number(r.perPallet), cost = Number(r.unitCost), sale = Number(r.salePrice), storeTerms = Number(r.storeTerms);
         if (!item) return { error: `${row}pick a Lipari product.` };
-        if (!store) return { error: `${row}pick the store it's for.` };
-        if (!Number.isInteger(qty) || qty < 1) return { error: `${row}enter how many, as a whole number.` };
+        if (!store) return { error: mixed ? "Pick the store this mixed pallet is for." : `${row}pick the store it's for.` };
+        if (!Number.isInteger(qty) || qty < 1) return { error: `${row}enter how many${mixed ? " cases" : ""}, as a whole number.` };
         if (r.by === "pallet" && (!Number.isInteger(per) || per < 1)) return { error: `${row}enter how many cases are in one pallet.` };
         if (r.unitCost === "" || !Number.isFinite(cost) || cost < 0) return { error: `${row}enter Lipari's price per case.` };
         if (r.salePrice === "" || !Number.isFinite(sale) || sale < 0) return { error: `${row}enter your price per case to the store.` };
@@ -116,7 +124,7 @@ export async function saveLipariOrders(_prev: OrderFormState, formData: FormData
         if (!["draft", "sent", "confirmed"].includes(existing.status)) return { error: "This order has shipped, so it can't be changed any more." };
         await prisma.$transaction([
             prisma.purchaseOrderLine.deleteMany({ where: { purchaseOrderId: editId } }),
-            prisma.purchaseOrder.update({ where: { id: editId }, data: { ...orderData(orders[0]), lines: { create: [lineData(orders[0])] } } }),
+            prisma.purchaseOrder.update({ where: { id: editId }, data: { ...orderData(orders[0]), lines: { create: orders.map(lineData) } } }),
             ...rememberPrices,
         ]);
         refresh();
@@ -124,22 +132,24 @@ export async function saveLipariOrders(_prev: OrderFormState, formData: FormData
     }
 
     const batchCode = newBatchCode();
+    // A mixed pallet is one order; otherwise each product is its own order
+    const groups = mixed ? [orders] : orders.map((o) => [o]);
     // Barcodes are random, so a repeat is very unlikely; check anyway
     const codes = new Set<string>();
-    while (codes.size < orders.length) {
+    while (codes.size < groups.length) {
         const code = newDeliveryCode();
         if (!(await prisma.purchaseOrder.findUnique({ where: { doCode: code }, select: { id: true } }))) codes.add(code);
     }
     const codeList = [...codes];
     await prisma.$transaction([
-        ...orders.map((o, i) => prisma.purchaseOrder.create({
-            data: { ...orderData(o), author: admin, batchCode, doCode: codeList[i], lines: { create: [lineData(o)] } },
+        ...groups.map((g, i) => prisma.purchaseOrder.create({
+            data: { ...orderData(g[0]), author: admin, batchCode, doCode: codeList[i], lines: { create: g.map(lineData) } },
         })),
         ...rememberPrices,
     ]);
 
     refresh();
-    redirect(`/admin/lipari/batch/${batchCode}?created=${orders.length}`);
+    redirect(`/admin/lipari/batch/${batchCode}?created=${groups.length}`);
 }
 
 // ── Moving orders along ─────────────────────────────────────────────────────
@@ -194,21 +204,39 @@ export async function markLipariShipped(formData: FormData) {
     redirect(`/admin/lipari/${id}?status=shipped`);
 }
 
+// How many cases of each product: the form has a box per line ("received-12"); an older page sends one "received" box
+function perLine(formData: FormData, name: string, lines: { id: number }[]) {
+    const counts = new Map<number, number>();
+    for (const l of lines) {
+        const raw = text(formData, `${name}-${l.id}`) || (lines.length === 1 ? text(formData, name) : "");
+        const n = Number(raw);
+        if (raw === "" || !Number.isInteger(n) || n < 0 || n > 100_000) return null;
+        counts.set(l.id, n);
+    }
+    return counts;
+}
+
 // The 3PL received it: record what came, and add what we owe Lipari to Payments
 export async function markAtWarehouse(formData: FormData) {
     const admin = await requireAdmin();
     const id = Number(formData.get("id"));
-    const order = await prisma.purchaseOrder.findUnique({ where: { id }, include: { lines: { include: { item: { select: { sku: true } } } } } });
+    const order = await prisma.purchaseOrder.findUnique({ where: { id }, include: { lines: { orderBy: { id: "asc" }, include: { item: { select: { sku: true } } } } } });
     if (!order || !OPEN.includes(order.status)) redirect(`/admin/lipari/${id}`);
-    const line = order.lines[0];
-    const raw = text(formData, "received");
-    const received = Number(raw);
-    if (!line || raw === "" || !Number.isInteger(received) || received < 0 || received > 100_000) redirect(`/admin/lipari/${id}?error=received`);
+    const received = order.lines.length ? perLine(formData, "received", order.lines) : null;
+    if (!received) redirect(`/admin/lipari/${id}?error=received`);
 
     const arrived = toDay(text(formData, "arrivedOn")) ?? new Date();
-    const amount = Math.round(received * line.unitCost * 100) / 100;
+    const amount = Math.round(order.lines.reduce((n, l) => n + (received.get(l.id) ?? 0) * l.unitCost, 0) * 100) / 100;
+    const totalCases = [...received.values()].reduce((n, c) => n + c, 0);
+    const only = order.lines[0];
+    const description = order.lines.length === 1
+        ? `${poNumber(order.id)}: ${totalCases} × ${only.item?.sku ? `#${only.item.sku} ` : ""}${only.itemName}`
+        : `${poNumber(order.id)}: mixed pallet, ${order.lines.length} products (${totalCases} cases)`;
     await prisma.$transaction([
-        prisma.purchaseOrderLine.update({ where: { id: line.id }, data: { receivedCases: received, batch: text(formData, "batch").slice(0, 100) || null } }),
+        ...order.lines.map((l) => prisma.purchaseOrderLine.update({
+            where: { id: l.id },
+            data: { receivedCases: received.get(l.id) ?? 0, batch: (text(formData, `batch-${l.id}`) || (order.lines.length === 1 ? text(formData, "batch") : "")).slice(0, 100) || null },
+        })),
         prisma.purchaseOrder.update({
             where: { id },
             data: {
@@ -220,7 +248,7 @@ export async function markAtWarehouse(formData: FormData) {
                         create: {
                             payee: order.sellerName,
                             amount,
-                            description: `${poNumber(order.id)}: ${received} × ${line.item?.sku ? `#${line.item.sku} ` : ""}${line.itemName}`.slice(0, 300),
+                            description: description.slice(0, 300),
                             dueDate: payBy(arrived, order.termsDays),
                             author: admin,
                         },
@@ -233,32 +261,31 @@ export async function markAtWarehouse(formData: FormData) {
     redirect(`/admin/lipari/${id}?status=received`);
 }
 
-// The 3PL delivered it to the store: the store now owes us (in Payments, and on the store's page)
+// The 3PL delivered it to the store: the store now owes us (in Payments, and on the store's page).
+// A mixed pallet adds one sale per product, all on the same PO number.
 export async function markDelivered(formData: FormData) {
     await requireAdmin();
     const id = Number(formData.get("id"));
-    const order = await prisma.purchaseOrder.findUnique({ where: { id }, include: { lines: true, warehouse: { select: { name: true } } } });
+    const order = await prisma.purchaseOrder.findUnique({ where: { id }, include: { lines: { orderBy: { id: "asc" } }, warehouse: { select: { name: true } } } });
     if (!order || order.status !== "received") redirect(`/admin/lipari/${id}`);
-    const line = order.lines[0];
-    const raw = text(formData, "delivered");
-    const delivered = Number(raw);
-    if (!line || raw === "" || !Number.isInteger(delivered) || delivered < 0 || delivered > 100_000) redirect(`/admin/lipari/${id}?error=delivered`);
+    const delivered = order.lines.length ? perLine(formData, "delivered", order.lines) : null;
+    if (!delivered) redirect(`/admin/lipari/${id}?error=delivered`);
 
     const on = toDay(text(formData, "deliveredOn")) ?? new Date();
     await prisma.$transaction([
         prisma.purchaseOrder.update({ where: { id }, data: { status: "delivered", deliveredAt: on } }),
-        ...(delivered > 0 ? [prisma.sale.create({
+        ...order.lines.filter((l) => (delivered.get(l.id) ?? 0) > 0).map((l) => prisma.sale.create({
             data: {
-                quantity: delivered,
-                revenue: Math.round(delivered * (line.salePrice ?? 0) * 100) / 100,
-                inventoryItemId: line.itemId,
+                quantity: delivered.get(l.id)!,
+                revenue: Math.round(delivered.get(l.id)! * (l.salePrice ?? 0) * 100) / 100,
+                inventoryItemId: l.itemId,
                 storeId: order.storeId,
                 purchaseOrderId: order.id,
                 invoiceNumber: poNumber(order.id),
                 dueDate: payBy(on, order.storeTermsDays),
-                note: `${poNumber(order.id)}: Lipari order delivered${order.warehouse ? ` by ${order.warehouse.name}` : ""}`,
+                note: `${poNumber(order.id)}: Lipari order delivered${order.warehouse ? ` by ${order.warehouse.name}` : ""}${order.lines.length > 1 ? ` (${l.itemName})` : ""}`,
             },
-        })] : []),
+        })),
     ]);
     refresh();
     redirect(`/admin/lipari/${id}?status=delivered`);

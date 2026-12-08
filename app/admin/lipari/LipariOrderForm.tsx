@@ -10,7 +10,8 @@ import { saveLipariOrders, type OrderRow } from "./actions";
 export type FormProduct = { id: number; name: string; sku: string | null; unit: string; cost: number; price: number; casesPerPallet: number | null };
 export type FormStore = { id: number; name: string; city: string | null };
 export type FormWarehouse = { id: number; name: string; status: string };
-export type FormOrder = { id: number; warehouseId: number | null; termsDays: number; wantedBy: string; notes: string; row: OrderRow };
+// An order being edited: one product, or a mixed pallet (one store, several products)
+export type FormOrder = { id: number; warehouseId: number | null; termsDays: number; wantedBy: string; notes: string; rows: OrderRow[]; mixed: boolean };
 
 // What the product search box shows: the name and Lipari's item number
 const productLabel = (p: FormProduct) => (p.sku ? `${p.name} · #${p.sku}` : p.name);
@@ -28,10 +29,17 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
     const [state, formAction, pending] = useActionState(saveLipariOrders, {});
     const [rows, setRows] = useState<Row[]>(() => {
         if (!order) return [emptyRow(0)];
-        const p = products.find((x) => String(x.id) === order.row.itemId);
-        return [{ ...emptyRow(0), ...order.row, search: p ? productLabel(p) : "" }];
+        return order.rows.map((row, i) => {
+            const p = products.find((x) => String(x.id) === row.itemId);
+            return { ...emptyRow(i), ...row, search: p ? productLabel(p) : "" };
+        });
     });
-    const [nextKey, setNextKey] = useState(1);
+    const [nextKey, setNextKey] = useState(order ? order.rows.length : 1);
+    // Mixed pallet: one store and its payment terms for every product on the pallet
+    const [mixed, setMixed] = useState(order?.mixed ?? false);
+    const [mixStore, setMixStore] = useState(order?.rows[0]?.storeId ?? "");
+    const [mixTerms, setMixTerms] = useState(order?.rows[0]?.storeTerms ?? "30");
+    const byOf = (r: Row) => (mixed ? "case" : r.by);
 
     const set = (key: number, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
@@ -62,7 +70,7 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
 
     const figures = rows.map((r) => {
         const qty = Number(r.qty), per = Number(r.perPallet);
-        const cases = r.by === "pallet" ? (Number.isInteger(qty) && Number.isInteger(per) && qty > 0 && per > 0 ? qty * per : null) : Number.isInteger(qty) && qty > 0 ? qty : null;
+        const cases = byOf(r) === "pallet" ? (Number.isInteger(qty) && Number.isInteger(per) && qty > 0 && per > 0 ? qty * per : null) : Number.isInteger(qty) && qty > 0 ? qty : null;
         const cost = r.unitCost === "" ? null : Number(r.unitCost), sale = r.salePrice === "" ? null : Number(r.salePrice);
         return {
             cases,
@@ -80,7 +88,21 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
     return (
         <form action={formAction} className="space-y-6">
             {order && <input type="hidden" name="id" value={order.id} />}
-            <input type="hidden" name="rows" value={JSON.stringify(rows.map((r) => ({ itemId: r.itemId, storeId: r.storeId, by: r.by, qty: r.qty, perPallet: r.perPallet, unitCost: r.unitCost, salePrice: r.salePrice, storeTerms: r.storeTerms })))} />
+            {mixed && <input type="hidden" name="mixed" value="1" />}
+            <input
+                type="hidden"
+                name="rows"
+                value={JSON.stringify(rows.map((r) => ({
+                    itemId: r.itemId,
+                    storeId: mixed ? mixStore : r.storeId,
+                    by: byOf(r),
+                    qty: r.qty,
+                    perPallet: mixed ? "" : r.perPallet,
+                    unitCost: r.unitCost,
+                    salePrice: r.salePrice,
+                    storeTerms: mixed ? mixTerms : r.storeTerms,
+                })))}
+            />
             <datalist id="lipari-products">
                 {products.map((p) => <option key={p.id} value={productLabel(p)} />)}
             </datalist>
@@ -115,9 +137,54 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
 
             <section className={box}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                    <h2 className="font-semibold">{order ? "The order" : "What you're ordering"}</h2>
-                    {!order && <span className={small}>Each product becomes its own purchase order, with its own delivery barcode.</span>}
+                    <h2 className="font-semibold">{order ? (mixed ? "The mixed pallet" : "The order") : "What you're ordering"}</h2>
+                    <span className={small}>Lipari&apos;s minimum order is one pallet (about 1,500 lb).</span>
                 </div>
+
+                {!order && (
+                    <div role="radiogroup" aria-label="How it ships" className="grid sm:grid-cols-2 gap-2 mb-5">
+                        {[
+                            { value: false, title: "Separate orders", text: "Each product is its own purchase order, with its own barcode." },
+                            { value: true, title: "Mixed pallet for one store", text: "Several products on one pallet: one purchase order, one barcode." },
+                        ].map((o) => (
+                            <button
+                                key={o.title}
+                                type="button"
+                                role="radio"
+                                aria-checked={mixed === o.value}
+                                onClick={() => {
+                                    if (o.value && !mixed) {
+                                        setMixStore((s) => s || rows[0]?.storeId || "");
+                                        setMixTerms(rows[0]?.storeTerms || "30");
+                                    }
+                                    setMixed(o.value);
+                                }}
+                                className={`text-left rounded-lg border px-3 py-2.5 transition ${mixed === o.value ? "border-white bg-zinc-800" : "border-zinc-800 hover:border-zinc-600"}`}
+                            >
+                                <span className="block text-sm font-semibold">{o.title}</span>
+                                <span className="block text-xs text-zinc-400 mt-0.5">{o.text}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {mixed && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 pb-5 border-b border-zinc-800">
+                        <label className="col-span-2 sm:col-span-3 block">
+                            <span className={small}>Mixed pallet for store</span>
+                            <select value={mixStore} onChange={(e) => setMixStore(e.target.value)} required className={field}>
+                                <option value="" disabled>Pick a store…</option>
+                                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.city && !s.name.toLowerCase().includes(s.city.toLowerCase()) ? `, ${s.city}` : ""}</option>)}
+                            </select>
+                        </label>
+                        <label className="col-span-2 sm:col-span-1 block">
+                            <span className={small}>Store pays you</span>
+                            <select value={mixTerms} onChange={(e) => setMixTerms(e.target.value)} className={field}>
+                                {PAYMENT_TERMS.map((t) => <option key={t.days} value={t.days}>{t.days ? `Net ${t.days}` : "On delivery"}</option>)}
+                            </select>
+                        </label>
+                    </div>
+                )}
 
                 <div className="space-y-5">
                     {rows.map((r, i) => {
@@ -126,7 +193,7 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
                         return (
                             <div key={r.key} className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start pb-5 border-b border-zinc-800 last:border-0 last:pb-0">
                                 <div className="col-span-2 sm:col-span-4 flex items-center justify-between gap-2">
-                                    <span className="text-sm font-semibold">{order ? "Product" : `Purchase order ${i + 1}`}</span>
+                                    <span className="text-sm font-semibold">{mixed ? `Product ${i + 1}` : order ? "Product" : `Purchase order ${i + 1}`}</span>
                                     {rows.length > 1 && <button type="button" onClick={() => removeRow(r.key)} className="text-xs text-zinc-500 hover:text-red-400">Remove</button>}
                                 </div>
                                 <label className="col-span-2 sm:col-span-3 block">
@@ -142,36 +209,36 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
                                     />
                                     {r.search !== "" && !r.itemId && <span className="block text-xs text-amber-300 mt-1">Pick one of the suggestions.</span>}
                                 </label>
-                                <label className="col-span-2 sm:col-span-1 block">
+                                {!mixed && <label className="col-span-2 sm:col-span-1 block">
                                     <span className={small}>For store</span>
                                     <select value={r.storeId} onChange={(e) => set(r.key, { storeId: e.target.value })} required className={field}>
                                         <option value="" disabled>Pick a store…</option>
                                         {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.city && !s.name.toLowerCase().includes(s.city.toLowerCase()) ? `, ${s.city}` : ""}</option>)}
                                     </select>
-                                </label>
-                                <label className="block">
+                                </label>}
+                                {mixed ? <div className="hidden sm:block" /> : <label className="block">
                                     <span className={small}>Order by</span>
                                     <select value={r.by} onChange={(e) => set(r.key, { by: e.target.value as "case" | "pallet" })} className={field}>
                                         <option value="case">Cases</option>
                                         <option value="pallet">Pallets</option>
                                     </select>
-                                </label>
+                                </label>}
                                 <label className="block">
-                                    <span className={small}>How many {r.by === "pallet" ? "pallets" : units}</span>
+                                    <span className={small}>How many {byOf(r) === "pallet" ? "pallets" : units}</span>
                                     <input type="number" min={1} step={1} required value={r.qty} onChange={(e) => set(r.key, { qty: e.target.value })} className={field} />
                                 </label>
-                                {r.by === "pallet" ? (
+                                {byOf(r) === "pallet" ? (
                                     <label className="block">
                                         <span className={small}>Cases in one pallet</span>
                                         <input type="number" min={1} step={1} required value={r.perPallet} onChange={(e) => set(r.key, { perPallet: e.target.value })} placeholder="e.g. 60" className={field} />
                                     </label>
                                 ) : <div className="hidden sm:block" />}
-                                <label className="block">
+                                {!mixed && <label className="block">
                                     <span className={small}>Store pays you</span>
                                     <select value={r.storeTerms} onChange={(e) => set(r.key, { storeTerms: e.target.value })} className={field}>
                                         {PAYMENT_TERMS.map((t) => <option key={t.days} value={t.days}>{t.days ? `Net ${t.days}` : "On delivery"}</option>)}
                                     </select>
-                                </label>
+                                </label>}
                                 <label className="block">
                                     <span className={small}>Lipari&apos;s price / case</span>
                                     <input type="number" min={0} step="0.01" required value={r.unitCost} onChange={(e) => set(r.key, { unitCost: e.target.value })} placeholder="0.00" className={field} />
@@ -195,15 +262,17 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
                     })}
                 </div>
 
-                {!order && (
+                {(!order || mixed) && (
                     <div className="mt-5 pt-4 border-t border-zinc-800">
-                        <AdminButton type="button" variant="secondary" onClick={addRow}>+ Add another product</AdminButton>
+                        <AdminButton type="button" variant="secondary" onClick={addRow}>{mixed ? "+ Add another product to this pallet" : "+ Add another product"}</AdminButton>
                     </div>
                 )}
             </section>
 
             <section className={`${box} grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm`}>
-                <div><p className="text-zinc-500">Purchase orders</p><p className="text-lg font-semibold">{rows.length}</p></div>
+                {mixed
+                    ? <div><p className="text-zinc-500">Mixed pallet</p><p className="text-lg font-semibold">{rows.length} {rows.length === 1 ? "product" : "products"} · {sum("cases")} cases</p></div>
+                    : <div><p className="text-zinc-500">Purchase orders</p><p className="text-lg font-semibold">{rows.length}</p></div>}
                 <div><p className="text-zinc-500">You pay Lipari</p><p className="text-lg font-semibold tabular-nums">{money(sum("lipari"))}</p></div>
                 <div><p className="text-zinc-500">Stores pay you</p><p className="text-lg font-semibold tabular-nums">{money(sum("store"))}</p></div>
                 <div><p className="text-zinc-500">Your profit</p><p className={`text-lg font-semibold tabular-nums ${profit < 0 ? "text-red-400" : "text-green-400"}`}>{money(profit)}</p></div>
@@ -211,7 +280,7 @@ export function LipariOrderForm({ products, stores, warehouses, defaultWarehouse
 
             <div className="flex flex-wrap items-center gap-3">
                 <AdminButton type="submit" disabled={pending}>
-                    {pending ? "Saving…" : order ? "Save changes" : rows.length === 1 ? "Create purchase order" : `Create ${rows.length} purchase orders`}
+                    {pending ? "Saving…" : order ? "Save changes" : mixed ? "Create mixed-pallet order" : rows.length === 1 ? "Create purchase order" : `Create ${rows.length} purchase orders`}
                 </AdminButton>
                 <AdminLink href={order ? `/admin/lipari/${order.id}` : "/admin/lipari"} variant="ghost">Cancel</AdminLink>
                 {!order && <span className="text-xs text-zinc-500">Nothing is sent yet. Next you&apos;ll get the email for Lipari, the pallet labels, and the message for the 3PL.</span>}

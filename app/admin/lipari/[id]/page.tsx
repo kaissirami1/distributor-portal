@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { money } from "@/lib/inventory";
 import { payBy, poNumber, termsLabel } from "@/lib/purchaseOrders";
-import { getLipari, lipariStep, oneLine, orderMoney } from "@/lib/lipari";
+import { getLipari, isMixed, lipariStep, oneLine, orderCases, orderMoney, orderTitle } from "@/lib/lipari";
 import { Barcode } from "@/components/Barcode";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { PaymentBadge } from "@/components/admin/PaymentBadge";
@@ -33,8 +33,8 @@ const NOTICES: Record<string, string> = {
 };
 
 const ERRORS: Record<string, string> = {
-    received: "Enter how many cases arrived at the 3PL, as a whole number.",
-    delivered: "Enter how many cases were delivered to the store, as a whole number.",
+    received: "Enter how many cases arrived at the 3PL for each product, as a whole number.",
+    delivered: "Enter how many cases were delivered to the store for each product, as a whole number.",
 };
 
 const STEPS = [
@@ -57,7 +57,7 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
     const order = await prisma.purchaseOrder.findUnique({
         where: { id: Number(id) || 0 },
         include: {
-            lines: { include: { item: { select: { id: true, sku: true } } } },
+            lines: { orderBy: { id: "asc" }, include: { item: { select: { id: true, sku: true } } } },
             store: true,
             warehouse: true,
             bill: true,
@@ -68,6 +68,7 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
 
     const number = poNumber(order.id);
     const line = order.lines[0];
+    const mixed = isMixed(order.lines);
     const editable = ["draft", "sent", "confirmed"].includes(order.status);
     const open = ["draft", "sent", "confirmed", "shipped"].includes(order.status);
 
@@ -81,7 +82,7 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
         ]);
         return (
             <div>
-                <PageHeader back={{ href: `/admin/lipari/${order.id}`, label: number }} title={`Edit ${number}`} description="Its barcode stays the same." />
+                <PageHeader back={{ href: `/admin/lipari/${order.id}`, label: number }} title={`Edit ${number}`} description={mixed ? "A mixed pallet: one store, several products. Its barcode stays the same." : "Its barcode stays the same."} />
                 <LipariOrderForm
                     products={products}
                     stores={stores}
@@ -92,16 +93,17 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
                         termsDays: order.termsDays,
                         wantedBy: dayValue(order.wantedBy),
                         notes: order.notes ?? "",
-                        row: {
-                            itemId: line.itemId ? String(line.itemId) : "",
+                        mixed,
+                        rows: order.lines.map((l) => ({
+                            itemId: l.itemId ? String(l.itemId) : "",
                             storeId: order.storeId ? String(order.storeId) : "",
-                            by: line.pallets ? "pallet" : "case",
-                            qty: String(line.pallets ?? line.cases),
-                            perPallet: line.pallets ? String(line.cases / line.pallets) : "",
-                            unitCost: String(line.unitCost),
-                            salePrice: line.salePrice !== null ? String(line.salePrice) : "",
+                            by: l.pallets ? "pallet" : "case",
+                            qty: String(l.pallets ?? l.cases),
+                            perPallet: l.pallets ? String(l.cases / l.pallets) : "",
+                            unitCost: String(l.unitCost),
+                            salePrice: l.salePrice !== null ? String(l.salePrice) : "",
                             storeTerms: String(order.storeTermsDays),
-                        },
+                        })),
                     }}
                 />
             </div>
@@ -109,11 +111,16 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
     }
 
     const step = lipariStep(order.status);
-    const m = orderMoney(line);
+    const m = orderMoney(order.lines);
+    const cases = orderCases(order.lines);
+    const arrivedCases = order.lines.every((l) => l.receivedCases !== null) ? order.lines.reduce((n, l) => n + (l.receivedCases ?? 0), 0) : null;
     const stepIndex = STEPS.findIndex((s) => s.key === order.status);
+    // A mixed pallet has one sale per product; they share a due date
     const sale = order.sales[0];
+    const saleRevenue = order.sales.reduce((n, s) => n + s.revenue, 0);
+    const saleCases = order.sales.reduce((n, s) => n + s.quantity, 0);
     const notice = saved ? NOTICES.saved : changed ? NOTICES[changed] : null;
-    const qty = line ? (line.pallets ? `${line.pallets} pallet${line.pallets === 1 ? "" : "s"} (${line.cases} cases)` : `${line.cases} cases`) : "—";
+    const qty = mixed ? `1 mixed pallet (${cases} cases)` : line ? (line.pallets ? `${line.pallets} pallet${line.pallets === 1 ? "" : "s"} (${line.cases} cases)` : `${line.cases} cases`) : "—";
     const input = "admin-input mt-1";
     const label = "block text-xs text-zinc-500";
 
@@ -122,7 +129,7 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
             <PageHeader
                 back={{ href: "/admin/lipari", label: "Lipari orders" }}
                 title={<span className="flex flex-wrap items-center gap-3">{number} <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${step.badge}`}>{step.label}</span></span>}
-                description={<>{line?.itemName}{order.storeName && <> → {order.storeId ? <Link href={`/admin/stores/${order.storeId}`} className="hover:underline">{order.storeName}</Link> : order.storeName}</>}</>}
+                description={<>{orderTitle(order.lines)}{order.storeName && <> → {order.storeId ? <Link href={`/admin/stores/${order.storeId}`} className="hover:underline">{order.storeName}</Link> : order.storeName}</>}</>}
                 actions={
                     <>
                         {order.batchCode && <AdminLink href={`/admin/lipari/batch/${order.batchCode}`}>Email, labels and 3PL message</AdminLink>}
@@ -206,34 +213,69 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
 
             {open && order.status !== "draft" && (
                 <Panel title={order.status === "shipped" ? "Next: when it reaches the 3PL" : "Already at the 3PL?"}>
-                    <form action={markAtWarehouse} className="grid sm:grid-cols-[10rem_10rem_minmax(0,1fr)_auto] gap-3 items-end">
-                        <input type="hidden" name="id" value={order.id} />
-                        <label className={label}>Arrived on
-                            <input type="date" name="arrivedOn" required defaultValue={dayValue(new Date())} className={input} />
-                        </label>
-                        <label className={label}>Cases that arrived
-                            <input type="number" name="received" min={0} step={1} required defaultValue={line?.cases} className={input} />
-                        </label>
-                        <label className={label}>Batch / lot number
-                            <input name="batch" placeholder="From the packing slip" className={`${input} font-mono`} />
-                        </label>
-                        <AdminButton type="submit">It&apos;s at the 3PL</AdminButton>
-                    </form>
+                    {mixed ? (
+                        <form action={markAtWarehouse} className="space-y-3">
+                            <input type="hidden" name="id" value={order.id} />
+                            {order.lines.map((l) => (
+                                <div key={l.id} className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_9rem_12rem] gap-3 items-end">
+                                    <p className="col-span-2 sm:col-span-1 text-sm sm:pb-2.5">{l.itemName}{l.item?.sku && <span className="text-zinc-500"> · #{l.item.sku}</span>}</p>
+                                    <label className={label}>Cases that arrived
+                                        <input type="number" name={`received-${l.id}`} min={0} step={1} required defaultValue={l.cases} className={input} />
+                                    </label>
+                                    <label className={label}>Batch / lot number
+                                        <input name={`batch-${l.id}`} placeholder="From the packing slip" className={`${input} font-mono`} />
+                                    </label>
+                                </div>
+                            ))}
+                            <div className="flex flex-wrap items-end gap-3 pt-1">
+                                <label className={label}>Arrived on
+                                    <input type="date" name="arrivedOn" required defaultValue={dayValue(new Date())} className={input} />
+                                </label>
+                                <AdminButton type="submit">It&apos;s at the 3PL</AdminButton>
+                            </div>
+                        </form>
+                    ) : (
+                        <form action={markAtWarehouse} className="grid sm:grid-cols-[10rem_10rem_minmax(0,1fr)_auto] gap-3 items-end">
+                            <input type="hidden" name="id" value={order.id} />
+                            <label className={label}>Arrived on
+                                <input type="date" name="arrivedOn" required defaultValue={dayValue(new Date())} className={input} />
+                            </label>
+                            <label className={label}>Cases that arrived
+                                <input type="number" name={line ? `received-${line.id}` : "received"} min={0} step={1} required defaultValue={line?.cases} className={input} />
+                            </label>
+                            <label className={label}>Batch / lot number
+                                <input name={line ? `batch-${line.id}` : "batch"} placeholder="From the packing slip" className={`${input} font-mono`} />
+                            </label>
+                            <AdminButton type="submit">It&apos;s at the 3PL</AdminButton>
+                        </form>
+                    )}
                     <p className="text-xs text-zinc-500 mt-3">This adds what you owe Lipari for the cases that arrived to Payments, due {order.termsDays ? `${order.termsDays} days later (${termsLabel(order.termsDays)})` : "right away"}.</p>
                 </Panel>
             )}
 
             {order.status === "received" && (
                 <Panel title="Next: when the 3PL delivers it to the store">
-                    <form action={markDelivered} className="grid sm:grid-cols-[10rem_10rem_auto] gap-3 items-end">
+                    <form action={markDelivered} className={mixed ? "space-y-3" : "grid sm:grid-cols-[10rem_10rem_auto] gap-3 items-end"}>
                         <input type="hidden" name="id" value={order.id} />
-                        <label className={label}>Delivered on
-                            <input type="date" name="deliveredOn" required defaultValue={dayValue(new Date())} className={input} />
-                        </label>
-                        <label className={label}>Cases delivered
-                            <input type="number" name="delivered" min={0} step={1} required defaultValue={line?.receivedCases ?? line?.cases} className={input} />
-                        </label>
-                        <AdminButton type="submit">Delivered to {order.storeName ?? "the store"}</AdminButton>
+                        {mixed && order.lines.map((l) => (
+                            <div key={l.id} className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_9rem] gap-3 items-end">
+                                <p className="text-sm sm:pb-2.5">{l.itemName}</p>
+                                <label className={label}>Cases delivered
+                                    <input type="number" name={`delivered-${l.id}`} min={0} step={1} required defaultValue={l.receivedCases ?? l.cases} className={input} />
+                                </label>
+                            </div>
+                        ))}
+                        <div className={mixed ? "flex flex-wrap items-end gap-3 pt-1" : "contents"}>
+                            <label className={label}>Delivered on
+                                <input type="date" name="deliveredOn" required defaultValue={dayValue(new Date())} className={input} />
+                            </label>
+                            {!mixed && (
+                                <label className={label}>Cases delivered
+                                    <input type="number" name={line ? `delivered-${line.id}` : "delivered"} min={0} step={1} required defaultValue={line?.receivedCases ?? line?.cases} className={input} />
+                                </label>
+                            )}
+                            <AdminButton type="submit">Delivered to {order.storeName ?? "the store"}</AdminButton>
+                        </div>
                     </form>
                     <p className="text-xs text-zinc-500 mt-3">The store then owes you for the cases delivered, due {order.storeTermsDays ? `${order.storeTermsDays} days later` : "on delivery"}. It shows in Payments and on the store&apos;s page.</p>
                 </Panel>
@@ -245,25 +287,25 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
                     <div>
                         <p className="text-zinc-500">You pay Lipari</p>
                         <p className="text-lg font-semibold tabular-nums">{money(order.bill?.amount ?? m.cost)}</p>
-                        <p className="text-xs text-zinc-500">{line && `${line.receivedCases ?? line.cases} × ${money(line.unitCost)}`} · {termsLabel(order.termsDays)}</p>
+                        <p className="text-xs text-zinc-500">{mixed ? `${arrivedCases ?? cases} cases, ${order.lines.length} products` : line && `${line.receivedCases ?? line.cases} × ${money(line.unitCost)}`} · {termsLabel(order.termsDays)}</p>
                         {order.bill ? (
                             <p className="mt-1 flex flex-wrap items-center gap-2 text-xs"><PaymentBadge item={order.bill} />{!order.bill.paidAt && order.bill.dueDate && <span className="text-zinc-500">by {formatDate(order.bill.dueDate)}</span>}</p>
                         ) : <p className="text-xs text-zinc-500 mt-1">Bill added when it reaches the 3PL</p>}
                     </div>
                     <div>
                         <p className="text-zinc-500">{order.storeName ?? "The store"} pays you</p>
-                        <p className="text-lg font-semibold tabular-nums">{money(sale?.revenue ?? m.sale)}</p>
-                        <p className="text-xs text-zinc-500">{line && `${sale?.quantity ?? line.cases} × ${money(line.salePrice ?? 0)}`} · {order.storeTermsDays ? `Net ${order.storeTermsDays}` : "On delivery"}</p>
+                        <p className="text-lg font-semibold tabular-nums">{money(sale ? saleRevenue : m.sale)}</p>
+                        <p className="text-xs text-zinc-500">{mixed ? `${sale ? saleCases : cases} cases, ${order.lines.length} products` : line && `${sale ? saleCases : line.cases} × ${money(line.salePrice ?? 0)}`} · {order.storeTermsDays ? `Net ${order.storeTermsDays}` : "On delivery"}</p>
                         {sale ? (
                             <p className="mt-1 flex flex-wrap items-center gap-2 text-xs"><PaymentBadge item={sale} />{!sale.paidAt && sale.dueDate && <span className="text-zinc-500">by {formatDate(sale.dueDate)}</span>}</p>
                         ) : <p className="text-xs text-zinc-500 mt-1">Added when it&apos;s delivered</p>}
                     </div>
                     <div>
                         <p className="text-zinc-500">Your profit</p>
-                        <p className={`text-lg font-semibold tabular-nums ${(sale && order.bill ? sale.revenue - order.bill.amount : m.profit) < 0 ? "text-red-400" : "text-green-400"}`}>
-                            {money(sale && order.bill ? sale.revenue - order.bill.amount : m.profit)}
+                        <p className={`text-lg font-semibold tabular-nums ${(sale && order.bill ? saleRevenue - order.bill.amount : m.profit) < 0 ? "text-red-400" : "text-green-400"}`}>
+                            {money(sale && order.bill ? saleRevenue - order.bill.amount : m.profit)}
                         </p>
-                        {line && line.salePrice !== null && <p className="text-xs text-zinc-500">{money(line.salePrice - line.unitCost)} per case</p>}
+                        {!mixed && line && line.salePrice !== null && <p className="text-xs text-zinc-500">{money(line.salePrice - line.unitCost)} per case</p>}
                     </div>
                 </div>
                 {(order.bill || sale) && <AdminLink href="/admin/payments" className="mt-4">Go to Payments</AdminLink>}
@@ -272,11 +314,27 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
             <div className="grid lg:grid-cols-3 gap-6 items-start">
                 <Panel title="Details" className="lg:col-span-2">
                     <dl className="grid sm:grid-cols-2 gap-4">
-                        <Detail label="Product">
-                            {line?.item ? <Link href={`/admin/inventory/${line.item.id}`} className="hover:underline">{line.itemName}</Link> : line?.itemName}
-                            {line?.item?.sku && <span className="block text-xs text-zinc-500">Lipari #{line.item.sku}</span>}
-                        </Detail>
-                        <Detail label="Quantity">{qty}{line?.receivedCases !== null && line?.receivedCases !== undefined && line.receivedCases !== line.cases ? ` · ${line.receivedCases} arrived` : ""}</Detail>
+                        {mixed ? (
+                            <Detail label="Products on the pallet" wide>
+                                <ul className="space-y-1">
+                                    {order.lines.map((l) => (
+                                        <li key={l.id}>
+                                            {l.item ? <Link href={`/admin/inventory/${l.item.id}`} className="hover:underline">{l.itemName}</Link> : l.itemName}
+                                            <span className="text-zinc-500">
+                                                {l.item?.sku ? ` · #${l.item.sku}` : ""} · {l.cases} cases{l.receivedCases !== null && l.receivedCases !== l.cases ? ` (${l.receivedCases} arrived)` : ""} · Lipari {money(l.unitCost)}, you {money(l.salePrice ?? 0)} per case
+                                                {l.batch ? ` · lot ${l.batch}` : ""}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </Detail>
+                        ) : (
+                            <Detail label="Product">
+                                {line?.item ? <Link href={`/admin/inventory/${line.item.id}`} className="hover:underline">{line.itemName}</Link> : line?.itemName}
+                                {line?.item?.sku && <span className="block text-xs text-zinc-500">Lipari #{line.item.sku}</span>}
+                            </Detail>
+                        )}
+                        <Detail label="Quantity">{qty}{!mixed && line?.receivedCases !== null && line?.receivedCases !== undefined && line.receivedCases !== line.cases ? ` · ${line.receivedCases} arrived` : ""}</Detail>
                         <Detail label="Deliver to (store)">
                             {order.store ? <><Link href={`/admin/stores/${order.store.id}`} className="hover:underline">{order.store.name}</Link><span className="block text-xs text-zinc-500">{oneLine(order.store.address, order.store.city) || "No address on file"}</span></> : order.storeName ?? "—"}
                         </Detail>
@@ -287,7 +345,7 @@ export default async function LipariOrderPage({ params, searchParams }: PageProp
                         {order.wantedBy && <Detail label="Needed by">{formatDate(order.wantedBy)}</Detail>}
                         {order.expectedAt && <Detail label="Arriving at the 3PL">{formatDate(order.expectedAt)}</Detail>}
                         {order.tracking && <Detail label="Tracking / bill of lading"><span className="font-mono">{order.tracking}</span></Detail>}
-                        {line?.batch && <Detail label="Batch / lot"><span className="font-mono">{line.batch}</span></Detail>}
+                        {!mixed && line?.batch && <Detail label="Batch / lot"><span className="font-mono">{line.batch}</span></Detail>}
                         {order.receivedAt && order.termsDays > 0 && !order.bill && <Detail label="Pay Lipari by">{formatDate(payBy(order.receivedAt, order.termsDays))}</Detail>}
                         {order.notes && <Detail label="Note to Lipari" wide>{order.notes}</Detail>}
                         <Detail label="Made">{formatDate(order.createdAt)}{order.author ? ` by ${order.author}` : ""}</Detail>
