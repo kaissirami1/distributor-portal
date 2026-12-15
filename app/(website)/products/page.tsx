@@ -21,7 +21,14 @@ export const metadata = {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
-const PER_PAGE = 48;
+const PER_PAGE = 16;
+
+// Which page numbers to show: the first, the last, and the ones around the current page (0 = "…")
+function pageNumbers(page: number, pages: number) {
+    const near = [1, page - 1, page, page + 1, pages].filter((n) => n >= 1 && n <= pages);
+    const numbers = [...new Set(near)].sort((a, b) => a - b);
+    return numbers.flatMap((n, i) => (i > 0 && n - numbers[i - 1] > 1 ? [0, n] : [n]));
+}
 
 // A web address can repeat a filter (?brand=a&brand=b); use the first one
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
@@ -87,7 +94,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
             </header>
 
             {/* Search and filters */}
-            <section id="products" className="px-6 pb-6 pt-2 scroll-mt-24">
+            <section id="products" className="px-4 sm:px-6 pb-6 pt-2 scroll-mt-24">
                 <div className="max-w-6xl mx-auto">
                     <form action="/products#products" method="GET" className="grid gap-3 grid-cols-2 lg:grid-cols-[minmax(0,1fr)_13rem_13rem_10rem_auto] mb-4">
                         <input
@@ -130,7 +137,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
             </section>
 
             {/* Products grid */}
-            <section className="px-6 pb-24">
+            <section className="px-4 sm:px-6 pb-24">
                 <div className="max-w-6xl mx-auto">
                     {shown.length === 0 ? (
                         <div className="text-center py-20 text-stone-500">
@@ -138,7 +145,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                             <p className="text-sm">Try a shorter search, or <Link href="/contact" className="text-gold-dark/70 underline">ask us for it</Link>.</p>
                         </div>
                     ) : (
-                        <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
                             {shown.map((product) => (
                                 <ProductCard key={product.key} product={product} />
                             ))}
@@ -146,10 +153,26 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                     )}
 
                     {pages > 1 && (
-                        <nav aria-label="Pages" className="flex items-center justify-center gap-4 mt-12">
-                            {page > 1 && <ButtonLink href={linkTo({ page: page - 1 })} variant="outline" size="sm">← Previous</ButtonLink>}
-                            <span className="text-sm text-stone-400">Page {page} of {pages}</span>
-                            {page < pages && <ButtonLink href={linkTo({ page: page + 1 })} variant="outline" size="sm">Next →</ButtonLink>}
+                        <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-4 sm:gap-x-2 mt-12">
+                            {page > 1 && <ButtonLink href={linkTo({ page: page - 1 })} variant="outline" size="sm" className="order-1">← Previous</ButtonLink>}
+                            <div className="order-first sm:order-2 w-full sm:w-auto flex justify-center gap-1.5 sm:px-2">
+                                {pageNumbers(page, pages).map((n, i) => n === 0 ? (
+                                    <span key={`gap-${i}`} className="w-6 h-10 flex items-center justify-center text-stone-500">…</span>
+                                ) : (
+                                    <Link
+                                        key={n}
+                                        href={linkTo({ page: n })}
+                                        aria-label={`Page ${n}`}
+                                        aria-current={n === page ? "page" : undefined}
+                                        className={`min-w-10 h-10 px-2 rounded-full border text-sm flex items-center justify-center transition ${n === page
+                                            ? "bg-gold text-black border-gold font-semibold"
+                                            : "border-gold/20 text-stone-300 hover:border-gold/40 hover:text-white"}`}
+                                    >
+                                        {n}
+                                    </Link>
+                                ))}
+                            </div>
+                            {page < pages && <ButtonLink href={linkTo({ page: page + 1 })} size="sm" className="order-3">Next →</ButtonLink>}
                         </nav>
                     )}
                 </div>

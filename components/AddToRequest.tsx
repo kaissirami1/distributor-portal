@@ -13,7 +13,7 @@ export function AddToRequest({ product }: { product: Omit<RequestItem, "cases"> 
             aria-pressed={added}
             aria-label={added ? `Remove ${name} from your request` : `Add ${name} to your request`}
             onClick={() => (added ? removeFromRequest(product.key) : addToRequest(product))}
-            className={`mt-4 w-full text-center border px-4 py-2.5 rounded-xl text-sm font-semibold transition ${added
+            className={`mt-3 sm:mt-4 w-full text-center border px-1 sm:px-4 py-2.5 rounded-xl text-[0.8rem] sm:text-sm font-semibold whitespace-nowrap transition ${added
                 ? "bg-gold text-black border-gold hover:bg-gold-light"
                 : "bg-gold/10 border-gold/20 text-gold hover:bg-gold/20"}`}
         >
