@@ -1,8 +1,7 @@
 import { getCatalog } from "@/lib/catalogData";
 import { CATALOG_CATEGORIES, searchCatalog } from "@/lib/catalog";
-import { site } from "@/lib/site";
 import Link from "next/link";
-import { Button, ButtonLink, PageHeader, Section } from "@/components/ui";
+import { Button, ButtonLink, Section } from "@/components/ui";
 import { FilterSelect } from "@/components/FilterSelect";
 import { ProductCard } from "@/components/ProductCard";
 
@@ -23,7 +22,7 @@ export const metadata = {
 // ── Text on this page: edit freely ──────────────────────────────────────────
 
 const retailerSteps = [
-    { title: "Browse", text: "Find a product below that fits your store or market." },
+    { title: "Browse", text: "Find a product that fits your store or market." },
     { title: "Request", text: "Click 'Request this Product' and we'll get back to you." },
     { title: "Partner", text: "We handle logistics, pricing, and delivery to your location." },
 ];
@@ -88,38 +87,17 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
     return (
         <>
-            <PageHeader
-                eyebrow="Our Products"
-                title={<>What We <span className="text-gold-light/80">Distribute</span></>}
-                text="A curated selection of products we carry across California markets. Sourced from around the world, built for retail and wholesale."
-            >
-                <div className="flex flex-col sm:flex-row justify-center gap-4">
-                    <ButtonLink href="#products">Browse Products</ButtonLink>
-                    <ButtonLink href={`mailto:${site.email}`} variant="outline">Contact Us to Order</ButtonLink>
-                </div>
-            </PageHeader>
-
-            {/* How it works for retailers */}
-            <section className="px-6 py-16 border-t border-gold/10">
-                <div className="max-w-6xl mx-auto">
-                    <p className="text-sm uppercase tracking-[0.35em] text-gold-dark/70 mb-4 text-center">For Retailers</p>
-                    <h2 className="text-3xl font-bold text-center mb-10">Interested in carrying one of our products?</h2>
-                    <div className="grid md:grid-cols-3 gap-6">
-                        {retailerSteps.map((step, i) => (
-                            <div key={step.title} className="bg-white/[0.04] border border-gold/10 rounded-3xl p-6 text-center">
-                                <p className="text-gold-dark/60 text-sm mb-2">{String(i + 1).padStart(2, "0")}</p>
-                                <h3 className="font-semibold text-gold-light mb-2">{step.title}</h3>
-                                <p className="text-stone-400 text-sm">{step.text}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
+            {/* Headline: kept short so the filters and products are on screen right away */}
+            <header className="px-6 pt-8 md:pt-10 pb-6 text-center">
+                <h1 className="text-[2.75rem] sm:text-7xl lg:text-8xl font-bold leading-[1.02] tracking-tight">
+                    What We <span className="text-gold-light/80">Distribute</span>
+                </h1>
+            </header>
 
             {/* Search and filters */}
-            <section id="products" className="px-6 pb-6 pt-8 border-t border-gold/10 scroll-mt-20">
+            <section id="products" className="px-6 pb-6 pt-2 scroll-mt-24">
                 <div className="max-w-6xl mx-auto">
-                    <form action="/products#products" method="GET" className="grid gap-3 grid-cols-2 lg:grid-cols-[minmax(0,1fr)_13rem_13rem_10rem_auto] mb-6">
+                    <form action="/products#products" method="GET" className="grid gap-3 grid-cols-2 lg:grid-cols-[minmax(0,1fr)_13rem_13rem_10rem_auto] mb-4">
                         <input
                             name="q"
                             type="search"
@@ -144,7 +122,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                     </form>
 
                     {/* Category buttons (phones use the dropdown above) */}
-                    <div className="hidden md:flex flex-wrap gap-2 mb-6">
+                    <div className="hidden md:flex flex-wrap gap-2 mb-4">
                         <Link href={linkTo({ category: "" })} scroll={false} className={pill(!category)}>All</Link>
                         {categories.map((c) => (
                             <Link key={c} href={linkTo({ category: c })} scroll={false} className={pill(category === c)}>{c}</Link>
@@ -182,6 +160,23 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                             {page < pages && <ButtonLink href={linkTo({ page: page + 1 })} variant="outline" size="sm">Next →</ButtonLink>}
                         </nav>
                     )}
+                </div>
+            </section>
+
+            {/* How it works for retailers */}
+            <section className="px-6 py-16 border-t border-gold/10">
+                <div className="max-w-6xl mx-auto">
+                    <p className="text-sm uppercase tracking-[0.35em] text-gold-dark/70 mb-4 text-center">For Retailers</p>
+                    <h2 className="text-3xl font-bold text-center mb-10">Interested in carrying one of our products?</h2>
+                    <div className="grid md:grid-cols-3 gap-6">
+                        {retailerSteps.map((step, i) => (
+                            <div key={step.title} className="bg-white/[0.04] border border-gold/10 rounded-3xl p-6 text-center">
+                                <p className="text-gold-dark/60 text-sm mb-2">{String(i + 1).padStart(2, "0")}</p>
+                                <h3 className="font-semibold text-gold-light mb-2">{step.title}</h3>
+                                <p className="text-stone-400 text-sm">{step.text}</p>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </section>
 

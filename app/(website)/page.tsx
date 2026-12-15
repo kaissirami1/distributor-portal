@@ -77,8 +77,8 @@ export default async function HomePage() {
             We connect quality products with California retailers. Whether you're a vendor looking to distribute or a retailer looking to stock — we make it happen.
           </p>
           <div className="fade-up-delay mt-10 flex flex-col sm:flex-row justify-center gap-4">
-            <ButtonLink href="/submit" size="lg">Submit Your Product</ButtonLink>
-            <ButtonLink href="/products" variant="outline" size="lg">Browse Products</ButtonLink>
+            <ButtonLink href="/products" size="lg">Browse Products</ButtonLink>
+            <ButtonLink href="/submit" variant="outline" size="lg">Submit Your Product</ButtonLink>
             <ButtonLink href="/track" variant="outline" size="lg">Track Submission</ButtonLink>
           </div>
         </div>
@@ -183,8 +183,8 @@ export default async function HomePage() {
           Whether you want to distribute your product or stock your shelves — we're here to help.
         </p>
         <div className="flex flex-col sm:flex-row justify-center gap-4">
-          <ButtonLink href="/submit" size="lg">Submit Your Product</ButtonLink>
-          <ButtonLink href="/products" variant="outline" size="lg">Browse Products</ButtonLink>
+          <ButtonLink href="/products" size="lg">Browse Products</ButtonLink>
+          <ButtonLink href="/submit" variant="outline" size="lg">Submit Your Product</ButtonLink>
         </div>
       </section>
     </>
