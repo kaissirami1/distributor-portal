@@ -54,7 +54,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps) {
         <div>
             <PageHeader
                 title="Products"
-                description={`${total} product${total === 1 ? "" : "s"} in your catalog. They show on your website's products page, newest first.`}
+                description={`${total} product${total === 1 ? "" : "s"} you added yourself. They show first on your website's products page, followed by every Lipari product that has a photo (without Lipari's name).`}
                 actions={
                     <>
                         <AdminLink href="/products" newTab>View on website</AdminLink>

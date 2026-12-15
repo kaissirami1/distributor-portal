@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { getCatalog } from "@/lib/catalogData";
 import { categories } from "@/lib/site";
 import { ButtonLink, Card, Eyebrow, Section, SectionHeader } from "@/components/ui";
 import { ProductCard } from "@/components/ProductCard";
@@ -28,7 +28,7 @@ const audiences = [
     text: "Browse our curated catalog of distributed products. From Lebanese specialties to emerging brands — find something your customers will love.",
     points: [
       "Curated selection of quality products",
-      "Filter by origin",
+      "Filter by category and brand",
       "Request any product directly",
       "Serving Orange County, LA, San Diego",
     ],
@@ -54,11 +54,12 @@ const faqs = [
 // ── Page ────────────────────────────────────────────────────────────────────
 
 export default async function HomePage() {
-  // The 3 newest products from the catalog (managed in Admin → Products)
-  const featuredProducts = await prisma.product.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 3,
-  });
+  // 3 products: the newest ones added in Admin → Products, then one from each of these categories
+  const catalog = await getCatalog();
+  const featuredProducts = [
+    ...catalog.filter((p) => p.description),
+    ...["Olive Oil, Oils & Ghee", "Coffee", "Sweets & Cookies"].flatMap((category) => catalog.find((p) => p.category === category && p.brand) ?? []),
+  ].slice(0, 3);
 
   return (
     <>
@@ -121,7 +122,7 @@ export default async function HomePage() {
         ) : (
           <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
             {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.key} product={product} />
             ))}
           </div>
         )}
