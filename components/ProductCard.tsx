@@ -1,13 +1,5 @@
-import { site } from "@/lib/site";
 import type { CatalogItem } from "@/lib/catalog";
-
-// Pre-filled email a retailer sends when they click "Request this Product"
-function requestLink(product: CatalogItem) {
-    const name = [product.brand, product.name].filter(Boolean).join(" ");
-    const subject = `Product Request: ${name}`;
-    const body = `Hi ${site.name},\n\nI am interested in carrying ${name}${product.pack ? ` (${product.pack})` : ""} in my store.\n\nPlease send me more information about pricing and availability.\n\nThank you.`;
-    return `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
+import { AddToRequest } from "@/components/AddToRequest";
 
 // One product in the catalog grid (homepage and products page)
 export function ProductCard({ product }: { product: CatalogItem }) {
@@ -32,12 +24,7 @@ export function ProductCard({ product }: { product: CatalogItem }) {
                 {product.brand && <p className="text-xs uppercase tracking-wider text-stone-400 mb-1">{product.brand}</p>}
                 <h3 className="font-semibold text-lg leading-snug text-gold-light mb-2">{product.name}</h3>
                 <p className="text-stone-400 text-sm leading-relaxed flex-1">{product.description ?? product.pack}</p>
-                <a
-                    href={requestLink(product)}
-                    className="mt-4 w-full text-center bg-gold/10 border border-gold/20 text-gold px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gold/20 transition"
-                >
-                    Request this Product
-                </a>
+                <AddToRequest product={{ key: product.key, name: product.name, brand: product.brand, pack: product.pack, image: product.image }} />
             </div>
         </div>
     );

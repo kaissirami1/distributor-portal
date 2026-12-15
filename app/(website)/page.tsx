@@ -29,7 +29,7 @@ const audiences = [
     points: [
       "Curated selection of quality products",
       "Filter by category and brand",
-      "Request any product directly",
+      "Request as many products as you like at once",
       "Serving Orange County, LA, San Diego",
     ],
     button: { href: "/products", label: "Browse Products →", variant: "light" as const },
@@ -48,7 +48,7 @@ const faqs = [
   { q: "Do you work with small brands?", a: "Yes. We are especially interested in small and emerging products with strong potential." },
   { q: "What happens after submission?", a: "Your product is reviewed internally. If it appears to be a fit, we contact you for next steps." },
   { q: "What markets do you focus on?", a: "We focus on California, especially Orange County, Los Angeles, San Diego, and surrounding areas." },
-  { q: "How do I carry one of your products in my store?", a: "Browse our products page and click 'Request this Product' on anything you're interested in. We'll reach out with pricing and availability." },
+  { q: "How do I carry one of your products in my store?", a: "Browse our products page and click 'Add to Request' on everything you're interested in, then send us your list with your contact information. We'll reach out with pricing and availability." },
 ];
 
 // ── Page ────────────────────────────────────────────────────────────────────

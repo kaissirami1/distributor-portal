@@ -1,7 +1,7 @@
 import { getCatalog } from "@/lib/catalogData";
 import { CATALOG_CATEGORIES, searchCatalog } from "@/lib/catalog";
 import Link from "next/link";
-import { Button, ButtonLink, Section } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { FilterSelect } from "@/components/FilterSelect";
 import { ProductCard } from "@/components/ProductCard";
 
@@ -18,14 +18,6 @@ type PageProps = {
 export const metadata = {
     title: "Our Products",
 };
-
-// ── Text on this page: edit freely ──────────────────────────────────────────
-
-const retailerSteps = [
-    { title: "Browse", text: "Find a product that fits your store or market." },
-    { title: "Request", text: "Click 'Request this Product' and we'll get back to you." },
-    { title: "Partner", text: "We handle logistics, pricing, and delivery to your location." },
-];
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
@@ -162,34 +154,6 @@ export default async function ProductsPage({ searchParams }: PageProps) {
                     )}
                 </div>
             </section>
-
-            {/* How it works for retailers */}
-            <section className="px-6 py-16 border-t border-gold/10">
-                <div className="max-w-6xl mx-auto">
-                    <p className="text-sm uppercase tracking-[0.35em] text-gold-dark/70 mb-4 text-center">For Retailers</p>
-                    <h2 className="text-3xl font-bold text-center mb-10">Interested in carrying one of our products?</h2>
-                    <div className="grid md:grid-cols-3 gap-6">
-                        {retailerSteps.map((step, i) => (
-                            <div key={step.title} className="bg-white/[0.04] border border-gold/10 rounded-3xl p-6 text-center">
-                                <p className="text-gold-dark/60 text-sm mb-2">{String(i + 1).padStart(2, "0")}</p>
-                                <h3 className="font-semibold text-gold-light mb-2">{step.title}</h3>
-                                <p className="text-stone-400 text-sm">{step.text}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* Bottom call to action */}
-            <Section className="text-center">
-                <div className="max-w-2xl mx-auto">
-                    <h2 className="text-3xl md:text-4xl font-bold mb-4">Don't see what you're looking for?</h2>
-                    <p className="text-stone-400 mb-8">
-                        We're always adding new products. Reach out and tell us what your store needs.
-                    </p>
-                    <ButtonLink href="/contact">Contact Us</ButtonLink>
-                </div>
-            </Section>
         </>
     );
 }

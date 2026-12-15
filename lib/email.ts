@@ -11,11 +11,12 @@ type Email = {
     to: string;
     subject: string;
     html: string;
+    replyTo?: string; // where "Reply" goes, when it isn't our own address
 };
 
 // Outside production, emails never reach real vendors or retailers: they go to
 // DEV_EMAIL_TO when it is set, and are only logged to the terminal otherwise.
-export async function sendEmail({ to, subject, html }: Email) {
+export async function sendEmail({ to, subject, html, replyTo }: Email) {
     if (process.env.NODE_ENV !== "production") {
         const devTo = process.env.DEV_EMAIL_TO;
         if (!devTo) {
@@ -27,10 +28,11 @@ export async function sendEmail({ to, subject, html }: Email) {
             to: devTo,
             subject: `[DEV → ${to}] ${subject}`,
             html,
+            replyTo,
         });
     }
 
-    return resend.emails.send({ from: FROM_ADDRESS, to, subject, html });
+    return resend.emails.send({ from: FROM_ADDRESS, to, subject, html, replyTo });
 }
 
 // The dark header with the gold line, same as the submission confirmation email

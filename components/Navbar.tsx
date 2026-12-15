@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navButton, navLinks, site } from "@/lib/site";
+import { RequestCartLink } from "@/components/RequestLinks";
 
 // The menu at the top of every public page. Links are set in lib/site.ts.
 export function Navbar() {
@@ -30,24 +31,28 @@ export function Navbar() {
                     ))}
                 </div>
 
-                <Link
-                    href={navButton.href}
-                    className="hidden lg:block rounded-full bg-white px-5 py-2 text-sm font-semibold text-black hover:bg-gray-200 transition shadow-md"
-                >
-                    {navButton.label}
-                </Link>
+                <div className="flex items-center gap-4">
+                    <RequestCartLink />
 
-                {/* Mobile: hamburger */}
-                <button
-                    onClick={() => setOpen(!open)}
-                    className="lg:hidden flex flex-col gap-1.5 p-2"
-                    aria-label="Toggle menu"
-                    aria-expanded={open}
-                >
-                    <span className={`block w-6 h-0.5 bg-white transition-transform duration-300 ${open ? "rotate-45 translate-y-2" : ""}`} />
-                    <span className={`block w-6 h-0.5 bg-white transition-opacity duration-300 ${open ? "opacity-0" : ""}`} />
-                    <span className={`block w-6 h-0.5 bg-white transition-transform duration-300 ${open ? "-rotate-45 -translate-y-2" : ""}`} />
-                </button>
+                    <Link
+                        href={navButton.href}
+                        className="hidden lg:block rounded-full bg-white px-5 py-2 text-sm font-semibold text-black hover:bg-gray-200 transition shadow-md"
+                    >
+                        {navButton.label}
+                    </Link>
+
+                    {/* Mobile: hamburger */}
+                    <button
+                        onClick={() => setOpen(!open)}
+                        className="lg:hidden flex flex-col gap-1.5 p-2"
+                        aria-label="Toggle menu"
+                        aria-expanded={open}
+                    >
+                        <span className={`block w-6 h-0.5 bg-white transition-transform duration-300 ${open ? "rotate-45 translate-y-2" : ""}`} />
+                        <span className={`block w-6 h-0.5 bg-white transition-opacity duration-300 ${open ? "opacity-0" : ""}`} />
+                        <span className={`block w-6 h-0.5 bg-white transition-transform duration-300 ${open ? "-rotate-45 -translate-y-2" : ""}`} />
+                    </button>
+                </div>
             </div>
 
             {/* Mobile menu */}
