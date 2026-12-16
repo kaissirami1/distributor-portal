@@ -15,9 +15,12 @@ const FROM_SUPPLIER = {
     image: { not: null },
 };
 
-// Photos with another website's name printed across them (by supplier item number): the
-// product is shown without a photo until there's a better one
-const PHOTOS_NOT_OURS = new Set(["501428"]);
+// Photos we don't show (by supplier item number): the product is listed without a photo until
+// there's a better one
+const HIDDEN_PHOTOS = new Set([
+    "501428", // another website's name is printed across it
+    "503075", // the supplier's picture is an empty white box
+]);
 
 // Our Cloudinary photo addresses contain the supplier's name, so the website uses its own
 // address for each photo instead (app/(website)/products/photo/[id]). The version makes
@@ -47,7 +50,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
                 ...readCatalogName(item.name),
                 description: null,
                 origin: null,
-                image: PHOTOS_NOT_OURS.has(item.sku ?? "") ? null : photoUrl(item.id, item.image!),
+                image: HIDDEN_PHOTOS.has(item.sku ?? "") ? null : photoUrl(item.id, item.image!),
             }))
             .sort((a, b) => a.name.localeCompare(b.name) || (a.brand ?? "").localeCompare(b.brand ?? "")),
     ];
@@ -56,7 +59,7 @@ export async function getCatalog(): Promise<CatalogItem[]> {
 // The real address of one product's photo, made smaller for the website
 export async function catalogPhotoSource(id: number): Promise<string | null> {
     const item = await prisma.inventoryItem.findFirst({ where: { id, ...FROM_SUPPLIER }, select: { sku: true, image: true } });
-    if (PHOTOS_NOT_OURS.has(item?.sku ?? "")) return null;
+    if (HIDDEN_PHOTOS.has(item?.sku ?? "")) return null;
     if (!item?.image?.startsWith("https://res.cloudinary.com/")) return null;
     return item.image.replace("/image/upload/", "/image/upload/w_600,h_450,c_pad,b_white,q_auto,f_jpg/");
 }
